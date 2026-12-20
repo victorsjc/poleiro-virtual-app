@@ -149,3 +149,10 @@ button:disabled{cursor:not-allowed}
 .byebox{text-align:center;align-items:center;padding-top:max(48px,env(safe-area-inset-top))}
 .byeart{width:150px;filter:grayscale(.35);opacity:.9}
 .byeart svg{display:block;width:100%;height:auto}
+
+/* doenças */
+.hen.sick .bob,.chick.sick .bob{filter:hue-rotate(60deg) saturate(.55) brightness(1.08)}
+.hen.weak{opacity:.82}
+.hen.fade{opacity:0;transition:opacity 1.6s}
+#healthCard.alarm{border-color:#E3A59D;background:#FFF6F4}
+#btnLeaf:not(:disabled){background:#DDEFD6;border-color:var(--green);color:var(--green)}

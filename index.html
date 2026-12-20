@@ -67,7 +67,7 @@
 <div class="stat" data-k="food"><span class="lab">Comida</span><div class="bar" role="progressbar" aria-label="Comida" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><span class="val">0%</span></div>
 <div class="stat" data-k="water"><span class="lab">Água</span><div class="bar" role="progressbar" aria-label="Água" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><span class="val">0%</span></div>
 <div class="stat" data-k="love"><span class="lab">Carinho</span><div class="bar" role="progressbar" aria-label="Carinho" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><span class="val">0%</span></div>
-<div class="stat" data-k="clean"><span class="lab">Ninho limpo</span><div class="bar" role="progressbar" aria-label="Ninho limpo" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><span class="val">0%</span></div>
+<div class="stat" data-k="clean"><span class="lab">Poleiro limpo</span><div class="bar" role="progressbar" aria-label="Poleiro limpo" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><span class="val">0%</span></div>
 </div>
 <p id="neglectTxt" class="alert" hidden></p>
 </section>
@@ -80,7 +80,16 @@
 <button type="button" class="act love" data-a="love">
 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.400-7-10a4 4 0 0 1 7-2.600A4 4 0 0 1 19 10c0 5.600-7 10-7 10z"/></svg>Fazer carinho</button>
 <button type="button" class="act clean" data-a="clean">
-<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14c2 5 6 7 9 7s7-2 9-7"/><path d="M6 14l1-3M10 15l.5-4M14 15l-.5-4M18 14l-1-3"/></svg>Limpar ninho</button>
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14c2 5 6 7 9 7s7-2 9-7"/><path d="M6 14l1-3M10 15l.5-4M14 15l-.5-4M18 14l-1-3"/></svg>Limpar poleiro</button>
+</section>
+
+<section class="card" id="healthCard">
+<div class="nestrow">
+<div><h2>Saúde</h2><p id="healthHen" class="muted"></p></div>
+<button type="button" id="btnLeaf" class="btn" disabled>Folhas medicinais</button>
+</div>
+<p id="healthChicks" class="muted hint"></p>
+<p id="healthDirty" class="muted hint"></p>
 </section>
 
 <section class="card" id="guardCard">
@@ -133,7 +142,7 @@
 <div id="bye" hidden>
 <div class="intro-in byebox">
 <div id="byeArt" class="byeart" aria-hidden="true"></div>
-<h1>A família foi embora</h1>
+<h1 id="byeTitle">A família foi embora</h1>
 <p id="byeTxt" class="muted"></p>
 <button type="button" id="btnNew" class="btn wide primary">Adotar outra galinha</button>
 </div>

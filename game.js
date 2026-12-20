@@ -16,7 +16,18 @@ const mk = (tag, cls, html) => {
 /* ---------- constantes de jogo ---------- */
 const SAVE_KEY = 'poleiro.v1';
 const KEYS = ['food', 'water', 'love', 'clean'];
-const DECAY = { food: 0.30, water: 0.38, love: 0.22, clean: 0.14 }; // pontos por segundo
+// Tempo para esvaziar (100% a 0%): poleiro 10 min, carinho 2x mais (20 min),
+// água 2x o carinho (40 min) e comida 3x a água (2 h)
+const CLEAN_SECS = 600;
+const DECAY = { // pontos por segundo
+  clean: 100 / CLEAN_SECS,
+  love: 100 / (2 * CLEAN_SECS),
+  water: 100 / (4 * CLEAN_SECS),
+  food: 100 / (12 * CLEAN_SECS)
+};
+const DIRTY_AT = 70;       // poleiro abaixo disso ao amanhecer = noite suja
+const DEATH_AT = 50;       // 2 noites sujas seguidas e poleiro neste nível ou pior = risco de morte
+const AWAY_NIGHTS = 0;     // fração das noites com o jogo fechado que contam para doenças (0 = nenhuma)
 const GAIN = { food: 30, water: 35, love: 26, clean: 40 };
 const NEG_LIMIT = 1800;    // 30 min com fome ou sede e a família vai embora
 const NEG_LOW = 20;        // abaixo disso (%) conta como fome ou sede
@@ -75,7 +86,7 @@ const FRIENDS = [
     perk: 'Bebedouro sempre cheio: a água dura mais.' },
   { id: 'pig', name: 'Torresmo', kind: 'Porco', svg: pigSvg, w: 17, x: 13, y: 77,
     ok: (s) => Object.values(s.fr).filter((x) => x.f).length >= 2, hint: 'Aparece quando você tiver 2 amigos',
-    perk: 'Fuça o terreiro: o ninho suja mais devagar.' }
+    perk: 'Fuça o terreiro: o poleiro suja mais devagar.' }
 ];
 const ACH = [
   ['egg1', 'Primeiro ovo', (s) => s.laid >= 1],
@@ -112,7 +123,8 @@ const fresh = (hen, name) => ({
   },
   ach: {}, last: Date.now(),
   clock: 0, inside: false, lost: 0, scared: 0, nights: 0,
-  neg: 0, gone: null, fled: 0
+  neg: 0, gone: null, fled: 0,
+  dirtyN: 0, hs: null, cs: false
 });
 
 // nova galinha: o sítio, os amigos e as conquistas continuam
@@ -167,6 +179,7 @@ function advance(dt) {
   const wasGood = isGood();
 
   // relógio do dia: longe do jogo, volta sempre de manhã e sem invasores
+  const clock0 = s.clock, clean0 = s.stats.clean;
   const oldPhase = phaseOf(s.clock);
   if (out.away) { s.clock = rnd(10, 120); cancelEvents(); }
   else s.clock = (s.clock + dt) % DAY_LEN;
@@ -188,15 +201,14 @@ function advance(dt) {
   }
 
   for (const k of KEYS) {
-    const floor = out.away ? 15 : 0; // longe do jogo ela nunca passa muito mal
-    const dec = DECAY[k] * (mult[k] || 1) * eff;
-    s.stats[k] = Math.max(s.stats[k] - dec, Math.min(s.stats[k], floor));
+    s.stats[k] = Math.max(0, s.stats[k] - DECAY[k] * (mult[k] || 1) * dt);
   }
+  if (out.away && AWAY_NIGHTS > 0) awayNights(clock0, dt, clean0, mult.clean);
 
   if (s.inc !== null) {
     s.inc += dt * 100 / incSecs();
     if (s.inc >= 100) { if (hatch()) out.hatched++; else out.failed++; }
-  } else if (wasGood) {
+  } else if (wasGood && !(s.hs && s.hs.stage === 'weak')) {
     s.lay += out.away ? eff * 0.5 : dt;
     const need = layNeed();
     while (s.lay >= need) {
@@ -281,10 +293,10 @@ function checkAch() {
 
 /* ---------- ações do jogador ---------- */
 const SAY = {
-  food: 'Nham, milho!', water: 'Glub glub!', love: 'Cócó-có! Que carinho!', clean: 'Ninho limpinho!'
+  food: 'Nham, milho!', water: 'Glub glub!', love: 'Cócó-có! Que carinho!', clean: 'Poleiro limpinho!'
 };
 const NEED = {
-  food: 'Tô com fome!', water: 'Quero água!', love: 'Preciso de carinho…', clean: 'Esse ninho tá sujo!'
+  food: 'Tô com fome!', water: 'Quero água!', love: 'Preciso de carinho…', clean: 'Esse poleiro tá sujo!'
 };
 const IDLE = ['Cócó-có!', 'Que dia bonito!', 'Gosto daqui.', 'Será que sai um ovo?'];
 
@@ -509,6 +521,109 @@ function friendSay(id, msg) {
   setTimeout(() => b.classList.remove('on'), 2200);
 }
 
+/* ---------- doenças e mortes ---------- */
+let pendingEnd = null;
+
+function fleeChick(idx) {
+  const el = ui.chickEls[idx];
+  s.chicks.splice(idx, 1);
+  ui.chickEls.splice(idx, 1);
+  if (el) {
+    el.classList.remove('inside');
+    place(el, 114, clamp(78 + rnd(-6, 10), 72, 94));
+    setTimeout(() => el.remove(), 3300);
+  }
+}
+
+function endNight(clean) {
+  const dirty = clean < DIRTY_AT;
+  s.dirtyN = dirty ? s.dirtyN + 1 : 0;
+
+  // pintinhos: poleiro sujo adoece, poleiro limpo cura
+  if (!s.chicks.length) s.cs = false;
+  else if (!dirty) {
+    if (s.cs) { s.cs = false; toast('Os pintinhos melhoraram com o poleiro limpo.'); }
+  } else {
+    if (!s.cs && Math.random() < 0.7) {
+      s.cs = true;
+      toast('Os pintinhos ficaram doentes: o poleiro estava sujo! Limpe e dê folhas medicinais.', 5000);
+    }
+    if (s.dirtyN >= 2 && clean <= DEATH_AT && Math.random() < 0.75) {
+      const idx = Math.floor(Math.random() * s.chicks.length);
+      const nm = s.chicks[idx];
+      removeChick(idx);
+      s.lost++;
+      toast(`${nm} não resistiu à doença. Mantenha o poleiro limpo!`, 5000);
+    }
+  }
+
+  // galinha: mais resistente, mas pode adoecer e, depois de 4 noites sujas, morrer
+  let justSick = false;
+  if (dirty && s.dirtyN >= 2 && !s.hs && Math.random() < 0.4) {
+    s.hs = { stage: 'sick', treated: 0, miss: 0, given: false };
+    justSick = true;
+    toast(`${s.name} ficou doente! Dê folhas medicinais, uma vez por dia, por 2 dias.`, 5000);
+  }
+  if (s.dirtyN >= 4 && clean <= DEATH_AT && Math.random() < 0.5) { pendingEnd = 'dirt'; return; }
+
+  if (s.hs && !justSick) {
+    const h = s.hs;
+    if (h.given) { h.treated++; h.miss = 0; if (h.stage === 'weak') h.stage = 'sick'; } else h.miss++;
+    h.given = false;
+    if (h.treated >= 2) {
+      s.hs = null;
+      toast(`${s.name} se recuperou!`, 4000);
+    } else if (h.miss >= 3) { pendingEnd = 'sick'; return; }
+    else if (h.miss >= 2 && h.stage === 'sick') {
+      h.stage = 'weak';
+      toast(`${s.name} ficou fraca! Dê as folhas medicinais agora ou ela não resiste.`, 5000);
+    }
+    // com a galinha doente, os pintinhos ficam sem proteção
+    if (s.hs && s.chicks.length && Math.random() < 0.35) {
+      const idx = Math.floor(Math.random() * s.chicks.length);
+      const nm = s.chicks[idx];
+      fleeChick(idx);
+      s.lost++;
+      toast(`${nm} fugiu em busca de uma galinha saudável.`, 4500);
+    }
+    if (s.hs && s.chicks.length && Math.random() < 0.25) {
+      const idx = Math.floor(Math.random() * s.chicks.length);
+      const nm = s.chicks[idx];
+      removeChick(idx);
+      s.lost++;
+      toast(`${nm} foi atacado por um predador: ${s.name} doente não conseguiu protegê-lo.`, 5000);
+    }
+  }
+  save();
+}
+
+function awayNights(c0, dt, clean0, cm) {
+  const total = c0 + dt;
+  const k = total >= 330 ? Math.floor((total - 330) / DAY_LEN) + 1 : 0;
+  const m = Math.min(Math.floor(k * AWAY_NIGHTS), 8);
+  for (let i = k - m; i < k; i++) {
+    endNight(Math.max(0, clean0 - DECAY.clean * cm * (330 + DAY_LEN * i - c0)));
+    if (pendingEnd) break;
+  }
+}
+
+function leaves() {
+  const now = Date.now();
+  if (cool.leaf && now < cool.leaf) return;
+  if (!s.hs && !s.cs) return;
+  cool.leaf = now + 900;
+  const msg = [];
+  if (s.cs) { s.cs = false; msg.push('Os pintinhos comeram as folhas e melhoraram.'); }
+  if (s.hs) {
+    if (s.hs.given) msg.push(`${s.name} já comeu hoje. Dê de novo amanhã.`);
+    else { s.hs.given = true; msg.push(`${s.name} comeu as folhas medicinais. Repita amanhã até se curar.`); }
+  }
+  say('Folhas amargas… mas fazem bem.');
+  toast(msg.join(' '), 4000);
+  pop('+saúde');
+  buzz(); render(); save();
+}
+
 /* ---------- poleiro, gavião e lagarto ---------- */
 const ev = { busy: false, hawkIn: rnd(60, 110), lizardIn: null, timers: [] };
 const later = (fn, ms) => { const id = setTimeout(fn, ms); ev.timers.push(id); return id; };
@@ -546,7 +661,11 @@ function onPhase(p) {
     ev.lizardIn = n ? 14 : null;
     if (n && !s.inside) toast('Anoiteceu! O lagarto vem aí. Recolha os pintinhos!', 4000);
   }
-  if (p === 'dawn' && s.inside && n) {
+  if (p === 'dusk' && s.stats.clean < DIRTY_AT + 15) {
+    toast('Limpe o poleiro antes da noite: sujo, os pintinhos e a galinha podem adoecer.', 4500);
+  }
+  if (p === 'dawn') endNight(s.stats.clean);
+  if (p === 'dawn' && s.inside && s.chicks.length) {
     toast('Amanheceu! A galinha soltou os pintinhos.');
     release();
   }
@@ -697,6 +816,7 @@ function buildUI() {
 
   $('#btnCollect').addEventListener('click', collect);
   $('#btnCoop').addEventListener('click', coopToggle);
+  $('#btnLeaf').addEventListener('click', leaves);
   $('#btnHatch').addEventListener('click', startHatch);
   $('#btnReset').addEventListener('click', () => {
     if (confirm('Reiniciar o jogo? Você vai adotar outra galinha e perder o progresso atual.')) {
@@ -748,10 +868,14 @@ function render() {
     r.el.classList.toggle('low', v < 30);
   }
   const a = avg();
-  const [label, cls] = moodOf(a);
+  let [label, cls] = moodOf(a);
+  if (s.hs) [label, cls] = [s.hs.stage === 'weak' ? 'Fraca' : 'Doente', 'bad'];
   ui.mood.textContent = label;
   ui.mood.className = 'moodtag ' + cls;
   ui.hen.classList.toggle('sad', a < 35);
+  ui.hen.classList.toggle('sick', !!s.hs);
+  ui.hen.classList.toggle('weak', !!(s.hs && s.hs.stage === 'weak'));
+  ui.chickEls.forEach((c) => c.classList.toggle('sick', !!s.cs));
 
   // botões com recarga
   const now = Date.now();
@@ -818,6 +942,21 @@ function render() {
   renderGuard();
 }
 
+function renderHealth() {
+  const h = s.hs;
+  $('#healthHen').textContent = !h ? `${s.name}: saudável`
+    : (h.stage === 'weak'
+      ? `${s.name}: FRACA. Dê folhas medicinais agora ou ela não resiste.`
+      : `${s.name}: doente. Folhas medicinais hoje: ${h.given ? 'já comeu' : 'ainda não'} · tratamento ${h.treated}/2 dias`);
+  $('#healthChicks').textContent = !s.chicks.length ? 'Sem pintinhos no momento.'
+    : (s.cs ? 'Pintinhos: doentes por causa do poleiro sujo.' : 'Pintinhos: saudáveis.');
+  $('#healthDirty').textContent = s.dirtyN
+    ? `Noites seguidas com o poleiro sujo: ${s.dirtyN}. Limpe antes de anoitecer.`
+    : 'Poleiro limpo nas últimas noites.';
+  $('#btnLeaf').disabled = !(s.hs || s.cs);
+  $('#healthCard').classList.toggle('alarm', !!(s.hs || s.cs));
+}
+
 let negLevel = 0;
 const NEG_STEPS = [600, 1200, 1500, 1740]; // faltam 20, 10, 5 e 1 min
 const negWho = () => (s.chicks.length ? 'os pintinhos fugirem do poleiro' : `${s.name} ir embora`);
@@ -864,6 +1003,7 @@ function renderGuard() {
   else hint = 'De dia o gavião ronda o sítio. Toque nele para espantar, ou recolha os pintinhos.';
   $('#guardHint').textContent = hint;
   renderNeglect();
+  renderHealth();
   $('#guardStat').textContent = `Noites seguras: ${s.nights} · Gaviões espantados: ${s.scared} · Pintinhos perdidos: ${s.lost}`;
 }
 
@@ -874,6 +1014,7 @@ function tick() {
   const dt = Math.max(0, (now - s.last) / 1000);
   s.last = now;
   const out = advance(dt);
+  if (pendingEnd) { const k = pendingEnd; pendingEnd = null; abandon(!out.away, 'died', k); return; }
   if (s.neg >= NEG_LIMIT) { abandon(!out.away); return; }
   if (!out.away) threatTick(dt);
   if (out.away && s.neg > 0) {
@@ -918,19 +1059,22 @@ function startGame() {
 }
 
 /* ---------- abandono ---------- */
-function abandon(live) {
-  s.gone = { name: s.name, hen: s.hen, chicks: s.chicks.length, live: !!live };
+function abandon(live, kind = 'left', cause = '') {
+  s.gone = { name: s.name, hen: s.hen, chicks: s.chicks.length, live: !!live, kind, cause };
   save();
   cancelEvents();
   if (!live || !ui.hen) { showBye(); return; }
   // os pintinhos saem do poleiro e a galinha vai atrás deles
   s.inside = false;
-  say(s.chicks.length ? 'Vamos procurar comida, pintinhos…' : 'Vou procurar um lugar melhor…', 4000);
+  if (kind === 'died') {
+    ui.hen.classList.add('fade');
+    toast(`${s.name} não resistiu.`, 4000);
+  } else say(s.chicks.length ? 'Vamos procurar comida, pintinhos…' : 'Vou procurar um lugar melhor…', 4000);
   ui.chickEls.forEach((c, i) => {
     c.classList.remove('inside');
     setTimeout(() => place(c, 114, clamp(78 + rnd(-6, 10), 72, 94)), 400 + i * 250);
   });
-  setTimeout(() => { ui.hen.classList.remove('sitting'); place(ui.hen, 116, 84); }, 1400 + ui.chickEls.length * 250);
+  if (kind !== 'died') setTimeout(() => { ui.hen.classList.remove('sitting'); place(ui.hen, 116, 84); }, 1400 + ui.chickEls.length * 250);
   setTimeout(showBye, 5200 + ui.chickEls.length * 250);
 }
 
@@ -939,10 +1083,18 @@ function showBye() {
   $('#app').hidden = true;
   const def = HENS.find((h) => h.id === g.hen) || HENS[0];
   $('#byeArt').innerHTML = henSvg(def);
-  $('#byeTxt').textContent = (g.chicks
-    ? `${g.name} e ${g.chicks === 1 ? 'o pintinho' : 'os ' + g.chicks + ' pintinhos'} ficaram tempo demais com fome ou sede e foram embora procurar um lugar melhor.`
-    : `${g.name} ficou tempo demais com fome ou sede e foi embora procurar um lugar melhor.`)
-    + ' O sítio e os bichos amigos continuam aqui. Cuide melhor da próxima!';
+  const nChicks = g.chicks === 1 ? 'o pintinho' : 'os ' + g.chicks + ' pintinhos';
+  let txt;
+  if (g.kind === 'died') {
+    const why = g.cause === 'dirt' ? 'passou noites demais no poleiro sujo e não resistiu.' : 'ficou doente, não recebeu as folhas medicinais a tempo e não resistiu.';
+    txt = `${g.name} ${why}` + (g.chicks ? ` ${g.chicks === 1 ? 'O pintinho órfão saiu' : 'Os ' + g.chicks + ' pintinhos órfãos saíram'} em busca de uma nova mãe.` : '');
+  } else {
+    txt = g.chicks
+      ? `${g.name} e ${nChicks} ficaram tempo demais com fome ou sede e foram embora procurar um lugar melhor.`
+      : `${g.name} ficou tempo demais com fome ou sede e foi embora procurar um lugar melhor.`;
+  }
+  $('#byeTitle').textContent = g.kind === 'died' ? `${g.name} não resistiu` : 'A família foi embora';
+  $('#byeTxt').textContent = txt + ' O sítio e os bichos amigos continuam aqui. Cuide melhor da próxima!';
   $('#bye').hidden = false;
   $('#btnNew').onclick = () => { $('#bye').hidden = true; showIntro(); };
 }
@@ -989,7 +1141,7 @@ function showIntro() {
 /* ---------- início ---------- */
 // gancho de teste: abra o jogo com ?debug no endereço
 if (/[?&]debug\b/.test(location.search)) {
-  window.__poleiro = { ev, runHawk, abandon, runLizard, awaySecs, staySecs, here, get s() { return s; } };
+  window.__poleiro = { ev, runHawk, abandon, endNight, leaves, runLizard, awaySecs, staySecs, here, get s() { return s; } };
 }
 
 s = load();
