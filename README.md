@@ -21,7 +21,8 @@ O progresso fica salvo no navegador (`localStorage`).
    - O poleiro é aberto sozinho ao amanhecer.
    - **Os bichos vão e vêm:** ficam um tempo no sítio, somem e voltam em hora aleatória. Quem tem pouca amizade demora mais para voltar. Brincar com um bicho (também depois de virarem amigos) faz ele ficar mais tempo e voltar mais cedo. Se você ignora um amigo, o vínculo esfria aos poucos.
    - **À noite** todos vão dormir e só o Seu Galdino, se já for amigo, fica no poleiro. De manhã eles voltam aos poucos.
-6. Você pode fechar o jogo: ela nunca passa mal de verdade enquanto você está fora, e pode ter ovo novo quando voltar.
+6. **Abandono:** se comida ou água ficarem abaixo de 20% por 30 minutos seguidos, os pintinhos fogem do poleiro, a galinha vai atrás deles e você precisa adotar outra galinha. Um aviso mostra a contagem regressiva e, ao alimentar a galinha, a contagem zera. O tempo com o jogo fechado também conta. O sítio, os amigos e as conquistas ficam. Para dar mais folga com o jogo fechado, mude `AWAY_NEG` no começo do `game.js` (0 = não conta).
+7. Você pode fechar o jogo: os pintinhos ficam seguros e pode haver ovo novo quando voltar, mas fome e sede continuam contando para o abandono (item 6).
 
 ## Publicar
 

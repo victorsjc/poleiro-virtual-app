@@ -18,6 +18,9 @@ const SAVE_KEY = 'poleiro.v1';
 const KEYS = ['food', 'water', 'love', 'clean'];
 const DECAY = { food: 0.30, water: 0.38, love: 0.22, clean: 0.14 }; // pontos por segundo
 const GAIN = { food: 30, water: 35, love: 26, clean: 40 };
+const NEG_LIMIT = 1800;    // 30 min com fome ou sede e a família vai embora
+const NEG_LOW = 20;        // abaixo disso (%) conta como fome ou sede
+const AWAY_NEG = 1;        // peso do tempo com o jogo fechado (1 = conta inteiro, 0 = não conta)
 const LAY_SECS = 70;       // tempo de cuidado bom para um ovo
 const INCUBATE_SECS = 60;  // tempo para chocar
 const NEST_MAX = 3;
@@ -108,8 +111,20 @@ const fresh = (hen, name) => ({
     dog: fr0(), rooster: fr0(), cat: fr0(), cow: fr0(), horse: fr0(), pig: fr0()
   },
   ach: {}, last: Date.now(),
-  clock: 0, inside: false, lost: 0, scared: 0, nights: 0
+  clock: 0, inside: false, lost: 0, scared: 0, nights: 0,
+  neg: 0, gone: null, fled: 0
 });
+
+// nova galinha: o sítio, os amigos e as conquistas continuam
+function nextHen(prev, hen, name) {
+  const n = fresh(hen, name);
+  n.fr = prev.fr;
+  for (const id of Object.keys(n.fr)) { n.fr[id].v = 0; n.fr[id].w = 0; }
+  n.ach = prev.ach; n.laid = prev.laid; n.hatched = prev.hatched;
+  n.nights = prev.nights; n.scared = prev.scared; n.lost = prev.lost;
+  n.fled = (prev.fled || 0) + 1;
+  return n;
+}
 
 function load() {
   try {
@@ -163,6 +178,14 @@ function advance(dt) {
     love: hasPerk('dog') ? 0.6 : 1,
     clean: hasPerk('pig') ? 0.6 : 1
   };
+
+  // fome ou sede por muito tempo: conta desde que comida ou água passaram de NEG_LOW
+  {
+    const tLow = Math.min(...['food', 'water'].map((k) => (s.stats[k] < NEG_LOW ? 0 : (s.stats[k] - NEG_LOW) / (DECAY[k] * mult[k]))));
+    const w = out.away ? AWAY_NEG : 1;
+    if (tLow <= 0) s.neg += dt * w;
+    else s.neg = tLow < dt ? (dt - tLow) * w : 0;
+  }
 
   for (const k of KEYS) {
     const floor = out.away ? 15 : 0; // longe do jogo ela nunca passa muito mal
@@ -453,7 +476,7 @@ function syncChicks() {
 }
 
 function wander() {
-  if (!ui.hen) return;
+  if (!ui.hen || s.gone) return;
   if (s.inc !== null) {
     ui.hp = { x: 21, y: 87 };
     place(ui.hen, ui.hp.x, ui.hp.y);
@@ -795,6 +818,27 @@ function render() {
   renderGuard();
 }
 
+let negLevel = 0;
+const NEG_STEPS = [600, 1200, 1500, 1740]; // faltam 20, 10, 5 e 1 min
+const negWho = () => (s.chicks.length ? 'os pintinhos fugirem do poleiro' : `${s.name} ir embora`);
+function negWarn() {
+  if (s.neg <= 0) { negLevel = 0; return; }
+  while (negLevel < NEG_STEPS.length && s.neg >= NEG_STEPS[negLevel]) {
+    const rem = Math.round((NEG_LIMIT - NEG_STEPS[negLevel]) / 60);
+    toast(`Fome ou sede demais! Faltam ${rem} min para ${negWho()}.`, 4000);
+    negLevel++;
+  }
+}
+function renderNeglect() {
+  const el = $('#neglectTxt');
+  el.hidden = !(s.neg > 0);
+  if (el.hidden) return;
+  const left = Math.max(0, NEG_LIMIT - s.neg);
+  const who = s.chicks.length ? 'os pintinhos fogem do poleiro' : `${s.name} vai embora`;
+  el.textContent = `Fome ou sede demais! Em ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')} ${who}. Dê comida e água.`;
+  el.classList.toggle('hot', left < 300);
+}
+
 function renderGuard() {
   const ph = phaseOf(s.clock);
   $('#scene').dataset.time = ph === 'day' ? 'day' : (ph === 'night' ? 'night' : 'dusk');
@@ -819,16 +863,23 @@ function renderGuard() {
   else if (s.inside) hint = 'Eles estão no poleiro. Solte quando quiser, ou ao amanhecer.';
   else hint = 'De dia o gavião ronda o sítio. Toque nele para espantar, ou recolha os pintinhos.';
   $('#guardHint').textContent = hint;
+  renderNeglect();
   $('#guardStat').textContent = `Noites seguras: ${s.nights} · Gaviões espantados: ${s.scared} · Pintinhos perdidos: ${s.lost}`;
 }
 
 /* ---------- laço principal ---------- */
 function tick() {
+  if (s.gone) return;
   const now = Date.now();
   const dt = Math.max(0, (now - s.last) / 1000);
   s.last = now;
   const out = advance(dt);
+  if (s.neg >= NEG_LIMIT) { abandon(!out.away); return; }
   if (!out.away) threatTick(dt);
+  if (out.away && s.neg > 0) {
+    negLevel = NEG_STEPS.filter((x) => s.neg >= x).length;
+    toast('Eles passaram necessidade enquanto você estava fora! Dê comida e água logo.', 4500);
+  } else negWarn();
   if (out.away && dt >= 60) {
     let msg = `Você ficou fora ${Math.round(dt / 60)} min.`;
     if (out.eggs) msg += ` Tem ovo novo no ninho!`;
@@ -852,6 +903,7 @@ function tick() {
 
 function startGame() {
   henDef = HENS.find((h) => h.id === s.hen);
+  negLevel = NEG_STEPS.filter((x) => s.neg >= x).length; // não repete avisos ao recarregar
   $('#app').hidden = false;
   buildUI();
   buildScene();
@@ -863,6 +915,36 @@ function startGame() {
   addEventListener('pagehide', save);
   tick();
   wander();
+}
+
+/* ---------- abandono ---------- */
+function abandon(live) {
+  s.gone = { name: s.name, hen: s.hen, chicks: s.chicks.length, live: !!live };
+  save();
+  cancelEvents();
+  if (!live || !ui.hen) { showBye(); return; }
+  // os pintinhos saem do poleiro e a galinha vai atrás deles
+  s.inside = false;
+  say(s.chicks.length ? 'Vamos procurar comida, pintinhos…' : 'Vou procurar um lugar melhor…', 4000);
+  ui.chickEls.forEach((c, i) => {
+    c.classList.remove('inside');
+    setTimeout(() => place(c, 114, clamp(78 + rnd(-6, 10), 72, 94)), 400 + i * 250);
+  });
+  setTimeout(() => { ui.hen.classList.remove('sitting'); place(ui.hen, 116, 84); }, 1400 + ui.chickEls.length * 250);
+  setTimeout(showBye, 5200 + ui.chickEls.length * 250);
+}
+
+function showBye() {
+  const g = s.gone;
+  $('#app').hidden = true;
+  const def = HENS.find((h) => h.id === g.hen) || HENS[0];
+  $('#byeArt').innerHTML = henSvg(def);
+  $('#byeTxt').textContent = (g.chicks
+    ? `${g.name} e ${g.chicks === 1 ? 'o pintinho' : 'os ' + g.chicks + ' pintinhos'} ficaram tempo demais com fome ou sede e foram embora procurar um lugar melhor.`
+    : `${g.name} ficou tempo demais com fome ou sede e foi embora procurar um lugar melhor.`)
+    + ' O sítio e os bichos amigos continuam aqui. Cuide melhor da próxima!';
+  $('#bye').hidden = false;
+  $('#btnNew').onclick = () => { $('#bye').hidden = true; showIntro(); };
 }
 
 /* ---------- tela de adoção ---------- */
@@ -889,9 +971,16 @@ function showIntro() {
   input.value = chosen.name;
   $('#btnAdopt').addEventListener('click', () => {
     const name = (input.value.trim() || chosen.name).slice(0, 18);
-    s = fresh(chosen.id, name);
+    const prev = s && s.gone ? s : null;
+    s = prev ? nextHen(prev, chosen.id, name) : fresh(chosen.id, name);
     save();
     intro.hidden = true;
+    if (prev) {
+      // recomeça limpo: recarrega a página com a nova galinha
+      try { sessionStorage.setItem('poleiro.welcome', name); } catch (e) { /* ignora */ }
+      location.reload();
+      return;
+    }
     startGame();
     toast(`${name} chegou ao sítio! Cuide bem dela.`, 3500);
   });
@@ -900,11 +989,18 @@ function showIntro() {
 /* ---------- início ---------- */
 // gancho de teste: abra o jogo com ?debug no endereço
 if (/[?&]debug\b/.test(location.search)) {
-  window.__poleiro = { ev, runHawk, runLizard, awaySecs, staySecs, here, get s() { return s; } };
+  window.__poleiro = { ev, runHawk, abandon, runLizard, awaySecs, staySecs, here, get s() { return s; } };
 }
 
 s = load();
-if (s) startGame(); else showIntro();
+if (s && s.gone) showBye();
+else if (s) {
+  startGame();
+  try {
+    const w = sessionStorage.getItem('poleiro.welcome');
+    if (w) { sessionStorage.removeItem('poleiro.welcome'); toast(`${w} chegou ao sítio! Cuide bem dela.`, 3500); }
+  } catch (e) { /* ignora */ }
+} else showIntro();
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});

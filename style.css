@@ -107,7 +107,7 @@ button:disabled{cursor:not-allowed}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 
 /* intro */
-#intro{position:fixed;inset:0;background:var(--bg);overflow:auto;z-index:3000}
+#intro,#bye{position:fixed;inset:0;background:var(--bg);overflow:auto;z-index:3000}
 .intro-in{max-width:480px;margin:0 auto;padding:max(24px,env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
 .intro-in h1{font-size:28px}
 .henpick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -142,3 +142,10 @@ button:disabled{cursor:not-allowed}
 .bob,.tail,.eye,.friend.visiting::after{animation:none}
 .ent{transition-duration:.01s}
 }
+
+/* aviso de fome e sede, e tela de despedida */
+.alert{margin-top:10px;padding:10px 12px;border-radius:12px;background:#FCE9B8;color:#6B4A00;font-weight:700;font-size:14px}
+.alert.hot{background:#F8DCD6;color:#8A231B;animation:urgent 1s infinite}
+.byebox{text-align:center;align-items:center;padding-top:max(48px,env(safe-area-inset-top))}
+.byeart{width:150px;filter:grayscale(.35);opacity:.9}
+.byeart svg{display:block;width:100%;height:auto}
