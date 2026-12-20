@@ -1,4 +1,3 @@
-(() => {
 'use strict';
 
 /* ---------- utilitários ---------- */
@@ -15,6 +14,7 @@ const mk = (tag, cls, html) => {
 
 /* ---------- constantes de jogo ---------- */
 const SAVE_KEY = 'poleiro.v1';
+let resetting = false;   // durante o recomeço, nada mais é salvo
 const KEYS = ['food', 'water', 'love', 'clean'];
 // Tempo para esvaziar (100% a 0%): poleiro 10 min, carinho 2x mais (20 min),
 // água 2x o carinho (40 min) e comida 3x a água (2 h)
@@ -34,8 +34,6 @@ const NEG_LOW = 20;        // abaixo disso (%) conta como fome ou sede
 const AWAY_NEG = 1;        // peso do tempo com o jogo fechado (1 = conta inteiro, 0 = não conta)
 const LAY_SECS = 70;       // tempo de cuidado bom para um ovo
 const INCUBATE_SECS = 60;  // tempo para chocar
-const NEST_MAX = 3;
-const MAX_CHICKS = 8;
 
 // ciclo do dia (em segundos de jogo): dia, entardecer, noite, amanhecer
 const DAY_LEN = 360;
@@ -89,19 +87,39 @@ const FRIENDS = [
     perk: 'Fuça o terreiro: o poleiro suja mais devagar.' }
 ];
 const ACH = [
-  ['egg1', 'Primeiro ovo', (s) => s.laid >= 1],
-  ['egg5', '5 ovos', (s) => s.laid >= 5],
-  ['chick1', 'Primeiro pintinho', (s) => s.hatched >= 1],
-  ['chick3', '3 pintinhos', (s) => s.hatched >= 3],
-  ['dog', 'Amiga do Caramelo', (s) => s.fr.dog.f],
-  ['cat', 'Amiga do Mingau', (s) => s.fr.cat.f],
-  ['cow', 'Amiga da Mimosa', (s) => s.fr.cow.f],
-  ['rooster', 'Amiga do Seu Galdino', (s) => s.fr.rooster.f],
-  ['horse', 'Amiga do Pampa', (s) => s.fr.horse.f],
-  ['pig', 'Amiga do Torresmo', (s) => s.fr.pig.f],
-  ['all', 'Sítio completo', (s) => FRIENDS.every((f) => s.fr[f.id].f)],
-  ['night1', 'Primeira noite segura', (s) => s.nights >= 1],
-  ['guard', 'Guardiã do sítio', (s) => s.scared >= 3]
+  ['egg1', 'Primeiro ovo', (s) => s.laid >= 1, 3],
+  ['egg5', '5 ovos', (s) => s.laid >= 5, 5],
+  ['egg25', 'Fábrica de omelete', (s) => s.laid >= 25, 14],
+  ['chick1', 'Primeiro pintinho', (s) => s.hatched >= 1, 5],
+  ['chick3', '3 pintinhos', (s) => s.hatched >= 3, 8],
+  ['dog', 'Amiga do Caramelo', (s) => s.fr.dog.f, 6],
+  ['cat', 'Amiga do Mingau', (s) => s.fr.cat.f, 6],
+  ['cow', 'Amiga da Mimosa', (s) => s.fr.cow.f, 6],
+  ['rooster', 'Amiga do Seu Galdino', (s) => s.fr.rooster.f, 6],
+  ['horse', 'Amiga do Pampa', (s) => s.fr.horse.f, 6],
+  ['pig', 'Amiga do Torresmo', (s) => s.fr.pig.f, 6],
+  ['fr3', 'Turma de 3 amigos', (s) => nFriends() >= 3, 10],
+  ['all', 'Sítio completo', (s) => FRIENDS.every((f) => s.fr[f.id].f), 25],
+  ['alive3', 'Ninhada de 3 vivos', (s) => s.chicks.length >= 3, 8],
+  ['alive5', 'Creche lotada: 5 vivos', (s) => s.chicks.length >= 5, 16],
+  ['alive8', 'Escola de samba: 8 vivos', (s) => s.chicks.length >= 8, 30],
+  ['night1', 'Primeira noite segura', (s) => s.nights >= 1, 4],
+  ['night10', 'Dez noites sem susto', (s) => s.nights >= 10, 18],
+  ['guard', 'Guardiã do sítio', (s) => s.scared >= 3, 8],
+  ['day10', '10 dias de sítio', (s) => s.dn >= 10, 8],
+  ['day30', 'Veterana: 30 dias', (s) => s.dn >= 30, 25],
+  ['seasons', 'Passou por todas as estações', (s) => s.ss.length >= 4, 30],
+  ['tree2', 'Deu sombra', (s) => s.tree.st >= 2, 6],
+  ['tree4', 'Árvore frondosa', (s) => s.tree.st >= 4, 20],
+  ['weed10', 'Capinadora de respeito', (s) => s.weeded >= 10, 10],
+  ['fruit6', 'Dona da quitanda', (s) => s.tree.h >= 6, 12],
+  ['goals10', '10 metas cumpridas', (s) => s.gd >= 10, 12],
+  ['goals40', 'Funcionária do mês', (s) => s.gd >= 40, 30],
+  ['up1', 'Primeira reforma', (s) => nUps() >= 1, 5],
+  ['up10', 'Dez melhorias: obra concluída', (s) => nUps() >= 10, 40],
+  ['up20', 'Galinheiro dos sonhos', (s) => nUps() >= 20, 120],
+  ['adulta', 'Já é adulta', (s) => s.age >= 12, 10],
+  ['idosa', 'Melhor idade', (s) => s.age >= 90, 40]
 ];
 
 /* ---------- estado e persistência ---------- */
@@ -124,8 +142,21 @@ const fresh = (hen, name) => ({
   ach: {}, last: Date.now(),
   clock: 0, inside: false, lost: 0, scared: 0, nights: 0,
   neg: 0, gone: null, fled: 0,
-  dirtyN: 0, hs: null, cs: false
+  dirtyN: 0, hs: null, cs: false,
+  age: 0, stg: 0,
+  ...farm0()
 });
+
+// o sítio em si (continua quando chega uma nova galinha)
+function farm0() {
+  const s0 = seasonFromDate();
+  return {
+    coins: 0, earned: 0, up: {}, dn: 0, dacc: 0, s0, se: s0, ss: [s0],
+    wx: 'sun', wxNext: rollWx(SEASONS[s0].id),
+    tree: { st: 0, g: 0, w: 70, fruit: 0, h: 0 }, weeds: 10, weeded: 0,
+    goals: [], gdone: {}, dc: freshDc(), gd: 0
+  };
+}
 
 // nova galinha: o sítio, os amigos e as conquistas continuam
 function nextHen(prev, hen, name) {
@@ -135,6 +166,7 @@ function nextHen(prev, hen, name) {
   n.ach = prev.ach; n.laid = prev.laid; n.hatched = prev.hatched;
   n.nights = prev.nights; n.scared = prev.scared; n.lost = prev.lost;
   n.fled = (prev.fled || 0) + 1;
+  for (const k of Object.keys(farm0())) n[k] = prev[k];
   return n;
 }
 
@@ -150,10 +182,18 @@ function load() {
     merged.fr = {};
     for (const id of Object.keys(defs.fr)) merged.fr[id] = Object.assign({}, defs.fr[id], (o.fr || {})[id] || {});
     merged.stats = Object.assign({}, defs.stats, o.stats || {});
+    merged.tree = Object.assign({}, defs.tree, o.tree || {});
+    merged.up = Object.assign({}, o.up || {});
+    merged.dc = Object.assign({}, defs.dc, o.dc || {});
+    merged.dc.a = Object.assign({}, defs.dc.a, (o.dc || {}).a || {});
+    merged.gdone = Object.assign({}, o.gdone || {});
+    merged.ss = Array.isArray(o.ss) ? o.ss : defs.ss;
+    merged.goals = Array.isArray(o.goals) ? o.goals.filter((id) => GOAL_BY[id]) : [];
     return merged;
   } catch (e) { return null; }
 }
 function save() {
+  if (resetting) return;
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (e) { /* modo privado */ }
 }
 
@@ -161,7 +201,7 @@ function save() {
 const hasPerk = (id) => s.fr[id].f;
 const avg = () => KEYS.reduce((a, k) => a + s.stats[k], 0) / KEYS.length;
 const isGood = () => KEYS.every((k) => s.stats[k] >= 30) && avg() >= 55;
-const layNeed = () => (hasPerk('cow') ? LAY_SECS * 0.8 : LAY_SECS);
+const layNeed = () => (hasPerk('cow') ? LAY_SECS * 0.8 : LAY_SECS) * worldMods().lay;
 const incSecs = () => (hasPerk('rooster') ? INCUBATE_SECS * 0.67 : INCUBATE_SECS);
 const visiting = (id) => s.fr[id].v > Date.now() && !s.fr[id].f;
 // o galo amigo é o único que dorme no poleiro à noite
@@ -181,16 +221,26 @@ function advance(dt) {
   // relógio do dia: longe do jogo, volta sempre de manhã e sem invasores
   const clock0 = s.clock, clean0 = s.stats.clean;
   const oldPhase = phaseOf(s.clock);
+  let wrapped = false;
   if (out.away) { s.clock = rnd(10, 120); cancelEvents(); }
-  else s.clock = (s.clock + dt) % DAY_LEN;
+  else { wrapped = s.clock + dt >= DAY_LEN; s.clock = (s.clock + dt) % DAY_LEN; }
   const newPhase = phaseOf(s.clock);
   if (!out.away && newPhase !== oldPhase) onPhase(newPhase);
+  const wm = worldMods();
   const mult = {
-    food: hasPerk('cat') ? 0.6 : 1,
-    water: hasPerk('horse') ? 0.6 : 1,
-    love: hasPerk('dog') ? 0.6 : 1,
-    clean: hasPerk('pig') ? 0.6 : 1
+    food: (hasPerk('cat') ? 0.6 : 1) * wm.food,
+    water: (hasPerk('horse') ? 0.6 : 1) * wm.water,
+    love: (hasPerk('dog') ? 0.6 : 1) * wm.love,
+    clean: (hasPerk('pig') ? 0.6 : 1) * wm.clean
   };
+
+  // dias do sítio, idade, clima e plantas
+  s.age += dt * (out.away ? AWAY_TIME : 1) / DAY_LEN;
+  worldTick(dt, out.away, wm);
+  let days = 0;
+  if (out.away) { s.dacc += dt * AWAY_TIME / DAY_LEN; days = Math.floor(s.dacc); s.dacc -= days; }
+  else if (wrapped) days = 1;
+  if (days > 0) { s.dn += days; newDay(!out.away); }
 
   // fome ou sede por muito tempo: conta desde que comida ou água passaram de NEG_LOW
   {
@@ -213,7 +263,7 @@ function advance(dt) {
     const need = layNeed();
     while (s.lay >= need) {
       s.lay -= need;
-      if (s.nest < NEST_MAX) { s.nest++; s.laid++; out.eggs++; } else { s.lay = 0; }
+      if (s.nest < nestMax()) { s.nest++; s.laid++; s.dc.laid++; out.eggs++; } else { s.lay = 0; }
     }
   }
 
@@ -262,6 +312,7 @@ function updateFriends(dt, away) {
     if (!st.f && FRIENDS.some((g) => g.id !== f.id && visiting(g.id))) continue;
     st.v = now + staySecs(f.id) * 1000;
     st.w = 0;
+    s.dc.visits++;
     if (st.f) friendSay(f.id, pick(['Oi!', 'Voltei!', 'Cheguei!']));
     else toast(`${f.name} apareceu no sítio! Toque nele para brincar.`);
   }
@@ -274,10 +325,10 @@ function hatch() {
     toast('Esse ovo não era fértil. Um galo ajudaria!', 3500);
     return false;
   }
-  if (s.chicks.length < MAX_CHICKS) {
+  if (s.chicks.length < maxChicks()) {
     const name = CHICK_NAMES.find((n) => !s.chicks.includes(n)) || 'Piu';
     s.chicks.push(name);
-    s.hatched++;
+    s.hatched++; s.dc.hatched++;
     toast(`Nasceu o pintinho ${name}!`);
     syncChicks();
     return true;
@@ -286,8 +337,8 @@ function hatch() {
 }
 
 function checkAch() {
-  for (const [id, label, fn] of ACH) {
-    if (!s.ach[id] && fn(s)) { s.ach[id] = 1; toast(`Conquista: ${label}`); }
+  for (const [id, label, fn, coins] of ACH) {
+    if (!s.ach[id] && fn(s)) { s.ach[id] = 1; gain(coins, `conquista "${label}"!`); }
   }
 }
 
@@ -303,26 +354,28 @@ const IDLE = ['Cócó-có!', 'Que dia bonito!', 'Gosto daqui.', 'Será que sai u
 function act(key) {
   const now = Date.now();
   if (cool[key] && now < cool[key]) return;
-  if (s.stats[key] >= 96) { say('Já estou satisfeita!'); return; }
+  if (s.stats[key] >= 90) { say('Já estou satisfeita!'); return; }
   s.stats[key] = clamp(s.stats[key] + GAIN[key]);
+  s.dc.a[key]++;
   cool[key] = now + 900;
   say(SAY[key]);
   pop(`+${GAIN[key]}`);
   buzz();
-  render();
+  render(); checkGoals();
 }
 
 function collect() {
   if (s.nest <= 0) return;
   const n = s.nest;
   s.eggs += n; s.nest = 0;
+  s.dc.eggs += n;
   toast(n === 1 ? 'Você coletou 1 ovo!' : `Você coletou ${n} ovos!`);
   buzz();
   render(); save();
 }
 
 function startHatch() {
-  if (s.eggs < 1 || s.inc !== null || s.chicks.length >= MAX_CHICKS) return;
+  if (s.eggs < 1 || s.inc !== null || s.chicks.length >= maxChicks()) return;
   s.eggs--; s.inc = 0;
   say('Vou chocar com carinho…');
   toast('Ela está chocando. Volte em cerca de 1 minuto!');
@@ -337,6 +390,7 @@ function play(id) {
   if (cool.play && now < cool.play) return;
   if (s.stats.love < 40) { say('Estou triste demais para brincar…'); return; }
   cool.play = now + 1200;
+  s.dc.plays++;
   // brincar também faz o bicho ficar mais tempo no sítio
   if (st.v > now) st.v = Math.min(st.v + 8000, now + 90000);
   if (st.f) {
@@ -347,7 +401,7 @@ function play(id) {
   } else {
     st.p = clamp(st.p + 20);
     if (st.p >= 100) {
-      st.f = true; st.b = 100;
+      st.f = true; st.b = 100; s.dc.newFriend++;
       toast(`${s.name} e ${f.name} agora são amigos! ${f.perk}`);
     } else {
       say(`${f.name} gostou de brincar!`);
@@ -495,13 +549,19 @@ function wander() {
   } else if (s.inside && phaseOf(s.clock) === 'night') {
     ui.hp = { x: 25, y: 63 }; // de guarda na porta do poleiro
     place(ui.hen, ui.hp.x, ui.hp.y);
+  } else if (restsInTree()) {
+    ui.hp = { x: 67, y: 70 }; // dorme no galho da árvore
+    place(ui.hen, ui.hp.x, ui.hp.y);
   } else {
-    ui.hp = { x: rnd(38, 74), y: rnd(73, 88) };
+    const rf = refugeSpot();
+    ui.hp = rf ? { x: rnd(rf.x0, rf.x1), y: rnd(rf.y0, rf.y1) } : { x: rnd(38, 74), y: rnd(73, 88) };
     place(ui.hen, ui.hp.x, ui.hp.y);
   }
   if (!s.inside) for (const c of ui.chickEls) {
     setTimeout(() => {
-      place(c, clamp(ui.hp.x + rnd(-13, 13), 10, 92), clamp(ui.hp.y + rnd(1, 6), 72, 94));
+      const rf = refugeSpot();
+      if (rf) place(c, rnd(rf.x0, rf.x1), rnd(rf.y0, rf.y1 + 3));
+      else place(c, clamp(ui.hp.x + rnd(-13, 13), 10, 92), clamp(ui.hp.y + rnd(1, 6), 72, 94));
     }, rnd(0, 900));
   }
   // bichos que passeiam pelo terreiro (o galo)
@@ -570,7 +630,7 @@ function endNight(clean) {
     const h = s.hs;
     if (h.given) { h.treated++; h.miss = 0; if (h.stage === 'weak') h.stage = 'sick'; } else h.miss++;
     h.given = false;
-    if (h.treated >= 2) {
+    if (h.treated >= (U('horta') ? 1 : 2)) {
       s.hs = null;
       toast(`${s.name} se recuperou!`, 4000);
     } else if (h.miss >= 3) { pendingEnd = 'sick'; return; }
@@ -579,7 +639,7 @@ function endNight(clean) {
       toast(`${s.name} ficou fraca! Dê as folhas medicinais agora ou ela não resiste.`, 5000);
     }
     // com a galinha doente, os pintinhos ficam sem proteção
-    if (s.hs && s.chicks.length && Math.random() < 0.35) {
+    if (s.hs && s.chicks.length && !U('portao') && Math.random() < 0.35) {
       const idx = Math.floor(Math.random() * s.chicks.length);
       const nm = s.chicks[idx];
       fleeChick(idx);
@@ -659,6 +719,10 @@ function onPhase(p) {
   if (p === 'night') {
     wander();
     ev.lizardIn = n ? 14 : null;
+    if (n && U('lanterna') && Math.random() < 0.4) {
+      ev.lizardIn = null;
+      toast('Os vaga-lumes da lanterna espantaram o lagarto antes mesmo de ele chegar!', 3500);
+    }
     if (n && !s.inside) toast('Anoiteceu! O lagarto vem aí. Recolha os pintinhos!', 4000);
   }
   if (p === 'dusk' && s.stats.clean < DIRTY_AT + 15) {
@@ -669,6 +733,15 @@ function onPhase(p) {
     toast('Amanheceu! A galinha soltou os pintinhos.');
     release();
   }
+  economyPhase(p);
+}
+
+// um novo dia no sítio: estação, clima, plantas, mesada e metas novas
+function newDay(live) {
+  worldNewDay(live);
+  economyNewDay();
+  if (live) wander();
+  save();
 }
 
 function threatTick(dt) {
@@ -682,7 +755,7 @@ function threatTick(dt) {
   if (p === 'day') {
     ev.hawkIn -= dt;
     if (ev.hawkIn <= 0) {
-      ev.hawkIn = rnd(70, 130);
+      ev.hawkIn = rnd(70, 130) / hawkFreq();
       if (s.chicks.length && !s.inside) runHawk();
     }
   }
@@ -691,6 +764,7 @@ function threatTick(dt) {
 function gather() {
   if (!s.chicks.length || s.inside) return;
   s.inside = true;
+  if (s.wx === 'rain' && phaseOf(s.clock) === 'day') s.dc.rainGather = 1;
   say('Venham, pintinhos!');
   toast('A galinha está levando os pintinhos para o poleiro.');
   ui.hp = { x: 25, y: 63 };
@@ -751,6 +825,9 @@ function runHawk() {
       if (h.dataset.state === 'circle') { friendSay('dog', 'Au au!'); fleeHawk('O Caramelo espantou o gavião!'); }
     }, 4500);
   }
+  if (U('sino') && Math.random() < 0.25) {
+    later(() => { if (h.dataset.state === 'circle') fleeHawk('Dlin-dlon! O sininho assustou o gavião.'); }, 3500);
+  }
   later(diveHawk, 7000);
 }
 
@@ -758,7 +835,7 @@ function fleeHawk(msg, byPlayer) {
   const h = ui.hawk;
   h.dataset.state = 'gone';
   glide(h, 112, -6, 1.4, 'ease-in', 1500);
-  if (byPlayer) { s.scared++; checkAch(); render(); save(); }
+  if (byPlayer) { s.scared++; s.dc.shoo++; checkAch(); render(); save(); }
   if (msg) toast(msg);
   later(() => { h.classList.remove('on'); ev.busy = false; }, 1500);
 }
@@ -772,6 +849,10 @@ function diveHawk() {
   glide(h, tgt._x, parseFloat(tgt.style.top) - 2, 1, 'ease-in', 1500);
   later(() => {
     if (s.inside) { fleeHawk('O gavião errou: os pintinhos entraram a tempo!'); return; }
+    if (Math.random() < hawkFail()) {
+      fleeHawk(U('rede') ? 'O gavião se enroscou na rede e desistiu!' : (s.tree.st >= 3 ? 'O gavião errou o bote: os galhos da árvore atrapalharam!' : 'O gavião errou o bote!'));
+      return;
+    }
     loseChicks(1, 'O gavião levou');
     fleeHawk('');
   }, 1100);
@@ -791,6 +872,8 @@ function runLizard() {
       checkAch();
       toast('O lagarto foi embora: os pintinhos dormiram seguros!', 4000);
       say('Dormem seguros.');
+    } else if (Math.random() < lizardFail()) {
+      toast(U('portao') ? 'O lagarto bateu no portãozinho e desistiu!' : 'A cerca segurou o lagarto! Ninguém se machucou.', 4000);
     } else {
       loseChicks(Math.max(1, Math.round(s.chicks.length * 0.3)), 'O lagarto levou');
     }
@@ -818,12 +901,16 @@ function buildUI() {
   $('#btnCoop').addEventListener('click', coopToggle);
   $('#btnLeaf').addEventListener('click', leaves);
   $('#btnHatch').addEventListener('click', startHatch);
-  $('#btnReset').addEventListener('click', () => {
-    if (confirm('Reiniciar o jogo? Você vai adotar outra galinha e perder o progresso atual.')) {
-      try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignora */ }
-      location.reload();
-    }
-  });
+  $('#btnWater').addEventListener('click', waterTree);
+  $('#btnWeed').addEventListener('click', weedOut);
+  $('#btnFruit').addEventListener('click', harvest);
+  $('#btnCoins').addEventListener('click', openShop);
+  $('#btnShop').addEventListener('click', openShop);
+  $('#btnShopClose').addEventListener('click', closeShop);
+  $('#btnMenu').addEventListener('click', openMenu);
+  $('#btnMenuClose').addEventListener('click', closeMenu);
+  $('#menuShop').addEventListener('click', () => { closeMenu(); openShop(); });
+  wireWipe('#btnWipe', '#wipeAsk', '#btnWipeYes', '#btnWipeNo');
 
   // amigos
   const box = $('#friends');
@@ -846,6 +933,22 @@ function buildUI() {
     bd.appendChild(b);
     ui.badges[id] = b;
   }
+}
+
+/* ---------- menu e recomeço ---------- */
+function openMenu() { $('#menu').hidden = false; $('#wipeAsk').hidden = true; $('#btnWipe').hidden = false; }
+function closeMenu() { $('#menu').hidden = true; }
+
+// apaga tudo (galinha, moedas, melhorias, sítio) e volta para a tela de adoção
+function restartAll() {
+  resetting = true;
+  try { localStorage.removeItem(SAVE_KEY); sessionStorage.removeItem('poleiro.welcome'); } catch (e) { /* ignora */ }
+  location.reload();
+}
+function wireWipe(btn, ask, yes, no) {
+  $(btn).addEventListener('click', () => { $(btn).hidden = true; $(ask).hidden = false; });
+  $(no).addEventListener('click', () => { $(ask).hidden = true; $(btn).hidden = false; });
+  $(yes).addEventListener('click', restartAll);
 }
 
 function moodOf(v) {
@@ -890,7 +993,7 @@ function render() {
   if (s.inc !== null) {
     lab.textContent = `Chocando… ${Math.min(100, Math.round(s.inc))}%`;
     bar.style.width = Math.min(100, s.inc) + '%';
-  } else if (s.nest >= NEST_MAX) {
+  } else if (s.nest >= nestMax()) {
     lab.textContent = 'Ninho cheio. Colete os ovos!';
     bar.style.width = '100%';
   } else if (!isGood()) {
@@ -904,8 +1007,8 @@ function render() {
     ? 'Com o Seu Galdino, todo ovo choca (cerca de 40 segundos).'
     : 'Ela só bota ovos quando está bem cuidada. Sem um galo, só metade dos ovos choca (cerca de 1 minuto).';
   const hb = $('#btnHatch');
-  hb.disabled = s.eggs < 1 || s.inc !== null || s.chicks.length >= MAX_CHICKS;
-  hb.textContent = s.chicks.length >= MAX_CHICKS ? 'Galinheiro cheio de pintinhos'
+  hb.disabled = s.eggs < 1 || s.inc !== null || s.chicks.length >= maxChicks();
+  hb.textContent = s.chicks.length >= maxChicks() ? 'Galinheiro cheio de pintinhos'
     : (s.inc !== null ? 'Chocando…' : `Chocar 1 ovo (você tem ${s.eggs})`);
 
   // posição da galinha ao começar/terminar de chocar
@@ -940,6 +1043,8 @@ function render() {
   for (const [id] of ACH) ui.badges[id].classList.toggle('on', !!s.ach[id]);
 
   renderGuard();
+  renderWorld();
+  renderEconomy();
 }
 
 function renderHealth() {
@@ -1046,6 +1151,7 @@ function startGame() {
   henDef = HENS.find((h) => h.id === s.hen);
   negLevel = NEG_STEPS.filter((x) => s.neg >= x).length; // não repete avisos ao recarregar
   $('#app').hidden = false;
+  if (!s.goals.length) rollGoals();
   buildUI();
   buildScene();
   setInterval(tick, 1000);
@@ -1054,6 +1160,7 @@ function startGame() {
     if (document.visibilityState === 'visible') tick(); else save();
   });
   addEventListener('pagehide', save);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeShop(); closeMenu(); } });
   tick();
   wander();
 }
@@ -1097,6 +1204,7 @@ function showBye() {
   $('#byeTxt').textContent = txt + ' O sítio e os bichos amigos continuam aqui. Cuide melhor da próxima!';
   $('#bye').hidden = false;
   $('#btnNew').onclick = () => { $('#bye').hidden = true; showIntro(); };
+  if (!showBye.wired) { showBye.wired = true; wireWipe('#byeWipe', '#byeWipeAsk', '#byeWipeYes', '#byeWipeNo'); }
 }
 
 /* ---------- tela de adoção ---------- */
@@ -1121,7 +1229,7 @@ function showIntro() {
     return b;
   });
   input.value = chosen.name;
-  $('#btnAdopt').addEventListener('click', () => {
+  $('#btnAdopt').onclick = () => {
     const name = (input.value.trim() || chosen.name).slice(0, 18);
     const prev = s && s.gone ? s : null;
     s = prev ? nextHen(prev, chosen.id, name) : fresh(chosen.id, name);
@@ -1135,13 +1243,13 @@ function showIntro() {
     }
     startGame();
     toast(`${name} chegou ao sítio! Cuide bem dela.`, 3500);
-  });
+  };
 }
 
 /* ---------- início ---------- */
 // gancho de teste: abra o jogo com ?debug no endereço
 if (/[?&]debug\b/.test(location.search)) {
-  window.__poleiro = { ev, runHawk, abandon, endNight, leaves, runLizard, awaySecs, staySecs, here, get s() { return s; } };
+  window.__poleiro = { newDay, worldMods, rollGoals, checkGoals, buyUpgrade, restartAll, gain, ev, runHawk, abandon, endNight, leaves, runLizard, awaySecs, staySecs, here, get s() { return s; } };
 }
 
 s = load();
@@ -1157,4 +1265,3 @@ else if (s) {
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
-})();

@@ -33,6 +33,28 @@ O progresso fica salvo no navegador (`localStorage`).
    - Com o jogo fechado as noites não contam para doenças (mude `AWAY_NIGHTS` no `game.js` para contar uma parte).
 9. Você pode fechar o jogo: pode haver ovo novo quando voltar, mas os status continuam caindo e fome e sede contam para o abandono (item 6).
 
+## Novidades da versão 7
+
+10. **Recomeçar do zero:** o botão de menu (três tracinhos, no topo) abre o menu com "Recomeçar do zero". Há uma confirmação e, se confirmar, tudo é apagado e você volta para a tela de adoção. Esse botão também aparece na tela de despedida.
+11. **Moedinhas e loja:** a moedinha no topo abre a **Loja do sítio**, com 20 melhorias (as 9 primeiras são baratas, da 10ª em diante custam bem mais). As moedinhas vêm de:
+    - **Metas do dia** (3 por dia do sítio, +6 de bônus se cumprir todas). Mudam conforme a **fase da galinha**, a **estação** e o **clima**.
+    - **Conquistas** (amizades, pintinhos vivos, noites seguras, estações vividas, árvore, melhorias compradas etc.).
+    - **Mesada do galinheiro**, todo dia: 1 moedinha por pintinho vivo e por amigo.
+    - Achar moedinha no mato ao capinar, e colher frutas da árvore.
+12. **Idade da galinha:** Jovem, Adulta (12 dias), Experiente (40) e Idosa (90). Um dia do sítio dura 6 minutos. Com o tempo ela bota mais devagar e pede mais carinho, mas as moedinhas rendem mais e ela se defende melhor do gavião.
+13. **Estações:** primavera, verão, outono e inverno (8 dias do sítio cada). O jogo começa na estação real (hemisfério sul).
+    - Primavera: plantas e mato crescem rápido.
+    - Verão: mais sede; sem sombra, ainda mais.
+    - Outono: folhas caindo, o poleiro suja mais rápido, a árvore dá frutas.
+    - Inverno: friozinho (mais carinho e comida, menos ovos), plantas quase paradas. A "Palha quentinha" resolve.
+14. **Clima:** cada dia tem sol, nublado ou chuva. Chuva suja o poleiro, faz o mato crescer, afasta o gavião e resfria os pintinhos que estiverem sem abrigo. Recolha-os ou dê abrigo (árvore ou toldo).
+15. **Plantas:** a partir do 3º dia nasce uma plantinha. Regue (e capine o mato ao redor) para ela virar broto, muda, árvore jovem e árvore frondosa.
+    - Muda: dá sombra e abriga da chuva.
+    - Árvore jovem: atrapalha o gavião, dá frutas e é lugar para descansar à noite.
+    - Árvore frondosa: protege ainda mais.
+    - Mato alto suja o poleiro e atrapalha os ovos.
+16. **Proteção dos pintinhos (loja):** cerquinha de gravetos, cerca de tela, portãozinho com tranca, rede anti-gavião, espantalho, sininho, lanterna de vaga-lume e puxadinho.
+
 ## Publicar
 
 Os arquivos são estáticos. O `index.html` precisa ficar na raiz.
@@ -64,7 +86,12 @@ Abra `http://localhost:8080`. Na mesma rede Wi-Fi, abra `http://IP-DO-COMPUTADOR
 
 Depois de publicado (HTTPS), abra o link no navegador e use "Adicionar à tela inicial". O jogo abre como app e funciona offline depois da primeira visita.
 
-## Ajustes rápidos (`game.js`)
+## Ajustes rápidos
+
+- `economy.js`: `PRICE_SCALE` (preços da loja), `UPGRADES` (melhorias), `GOALS` (metas do dia).
+- `world.js`: `SEASON_DAYS`, `AWAY_TIME`, estágios da galinha e da árvore, chance de clima por estação.
+
+`game.js`:
 
 - `DECAY`: velocidade com que comida, água, carinho e ninho caem.
 - `LAY_SECS`: segundos de bom cuidado para cada ovo.

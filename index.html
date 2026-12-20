@@ -23,6 +23,10 @@
 <span>Poleiro</span>
 </div>
 <div class="counters">
+<button type="button" class="pill coinpill" id="btnCoins" aria-label="Moedinhas. Abrir a loja">
+<svg class="coin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#F2B01E" stroke="#B9800F" stroke-width="1.5"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="#B9800F" stroke-width="1.2"/></svg>
+<b id="cCoins">0</b>
+</button>
 <span class="pill" aria-label="Ovos guardados">
 <svg viewBox="0 0 24 30" aria-hidden="true"><path d="M12 2c5 0 9 8 9 15a9 9 0 0 1-18 0C3 10 7 2 12 2z" fill="#FFF3DC" stroke="#C9B48A" stroke-width="1.5"/></svg>
 <b id="cEggs">0</b>
@@ -31,6 +35,9 @@
 <svg viewBox="0 0 60 60" aria-hidden="true"><ellipse cx="32" cy="40" rx="16" ry="13" fill="#F9D34A"/><circle cx="24" cy="26" r="12" fill="#F9D34A"/><path d="M13 27l-8 3 8 3z" fill="#F29A1E"/><circle cx="21" cy="24" r="2.3" fill="#1F2A1E"/></svg>
 <b id="cChicks">0</b>
 </span>
+<button type="button" class="pill menubtn" id="btnMenu" aria-label="Menu">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+</button>
 </div>
 </header>
 
@@ -57,12 +64,18 @@
 </g>
 <g><circle cx="40" cy="262" r="3" fill="#F8DCD6"/><circle cx="52" cy="270" r="3" fill="#FCE9B8"/><circle cx="360" cy="268" r="3" fill="#F8DCD6"/><circle cx="372" cy="258" r="3" fill="#fff"/><circle cx="150" cy="284" r="3" fill="#FCE9B8"/></g>
 </svg>
+<svg class="deco d-back" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g id="decoBack"></g><g id="decoWeeds"></g></svg>
+<svg class="deco d-tree" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g id="decoTree"></g></svg>
 <div class="ents" id="ents"></div>
+<svg class="deco d-front" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g id="decoFront"></g></svg>
+<div class="fx fx-rain" aria-hidden="true"></div>
+<div class="fx fx-leaves" aria-hidden="true"></div>
+<span class="wxchip" id="wxChip"></span>
 <div class="tint"></div>
 </section>
 
 <section class="card">
-<div class="who"><h1 id="henName">—</h1><span id="mood" class="moodtag">—</span></div>
+<div class="who"><div><h1 id="henName">—</h1><p id="henAge" class="muted"></p></div><span id="mood" class="moodtag">—</span></div>
 <div class="stats" id="stats">
 <div class="stat" data-k="food"><span class="lab">Comida</span><div class="bar" role="progressbar" aria-label="Comida" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><span class="val">0%</span></div>
 <div class="stat" data-k="water"><span class="lab">Água</span><div class="bar" role="progressbar" aria-label="Água" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><span class="val">0%</span></div>
@@ -81,6 +94,14 @@
 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.400-7-10a4 4 0 0 1 7-2.600A4 4 0 0 1 19 10c0 5.600-7 10-7 10z"/></svg>Fazer carinho</button>
 <button type="button" class="act clean" data-a="clean">
 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14c2 5 6 7 9 7s7-2 9-7"/><path d="M6 14l1-3M10 15l.5-4M14 15l-.5-4M18 14l-1-3"/></svg>Limpar poleiro</button>
+</section>
+
+<section class="card" id="goalCard">
+<div class="nestrow">
+<div><h2>Metas do dia</h2><p id="goalSub" class="muted"></p></div>
+<button type="button" id="btnShop" class="btn">Loja</button>
+</div>
+<ul id="goalList" class="goals"></ul>
 </section>
 
 <section class="card" id="healthCard">
@@ -112,6 +133,14 @@
 <p id="nestHint" class="muted hint"></p>
 </section>
 
+<section class="card" id="gardenCard">
+<h2>Jardim</h2>
+<div class="grow"><p id="gTree" class="muted"></p><button type="button" id="btnWater" class="btn small">Regar</button></div>
+<div class="grow"><p id="gWeeds" class="muted"></p><button type="button" id="btnWeed" class="btn small">Capinar</button></div>
+<div class="grow"><p id="gFruit" class="muted"></p><button type="button" id="btnFruit" class="btn small">Colher</button></div>
+<p id="gHint" class="muted hint"></p>
+</section>
+
 <section class="card">
 <h2>Amigos do sítio</h2>
 <p class="muted hint">Os bichos vão e vêm sozinhos. Quanto mais você brinca com um deles, mais tempo ele fica e mais cedo volta. À noite todos vão dormir, menos o galo. Ela precisa estar com carinho acima de 40%.</p>
@@ -123,10 +152,32 @@
 <div id="badges" class="badges"></div>
 </section>
 
-<footer class="foot">
-<button type="button" id="btnReset" class="link">Reiniciar jogo</button>
-</footer>
+</div>
 
+<div id="shop" class="sheet" role="dialog" aria-modal="true" aria-labelledby="shopTitle" hidden>
+<div class="sheet-in">
+<div class="sheet-hd">
+<div><h1 id="shopTitle">Loja do sítio</h1><p id="shopSub" class="muted"></p></div>
+<span class="pill"><svg class="coin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#F2B01E" stroke="#B9800F" stroke-width="1.5"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="#B9800F" stroke-width="1.2"/></svg><b id="shopCoins">0</b></span>
+</div>
+<div id="shopList" class="shoplist"></div>
+<button type="button" id="btnShopClose" class="btn wide primary">Voltar ao sítio</button>
+</div>
+</div>
+
+<div id="menu" class="sheet" role="dialog" aria-modal="true" aria-labelledby="menuTitle" hidden>
+<div class="sheet-in">
+<h1 id="menuTitle">Menu</h1>
+<button type="button" id="menuShop" class="btn wide">Abrir a loja</button>
+<button type="button" id="btnMenuClose" class="btn wide primary">Continuar jogando</button>
+<hr>
+<button type="button" id="btnWipe" class="btn wide danger">Recomeçar do zero</button>
+<div id="wipeAsk" class="ask" hidden>
+<p><b>Apagar tudo?</b> Galinha, pintinhos, moedinhas, melhorias e plantas somem para sempre. Você volta para a tela de adoção.</p>
+<button type="button" id="btnWipeYes" class="btn wide danger">Sim, apagar tudo e recomeçar</button>
+<button type="button" id="btnWipeNo" class="btn wide">Cancelar</button>
+</div>
+</div>
 </div>
 
 <div id="intro" hidden>
@@ -145,11 +196,19 @@
 <h1 id="byeTitle">A família foi embora</h1>
 <p id="byeTxt" class="muted"></p>
 <button type="button" id="btnNew" class="btn wide primary">Adotar outra galinha</button>
+<button type="button" id="byeWipe" class="link">Recomeçar do zero (apaga o sítio)</button>
+<div id="byeWipeAsk" class="ask" hidden>
+<p><b>Apagar tudo?</b> Moedinhas, melhorias, amigos e plantas somem para sempre.</p>
+<button type="button" id="byeWipeYes" class="btn wide danger">Sim, apagar tudo e recomeçar</button>
+<button type="button" id="byeWipeNo" class="btn wide">Cancelar</button>
+</div>
 </div>
 </div>
 
 <div id="toast" role="status" aria-live="polite"></div>
 <noscript><p style="padding:20px">Ative o JavaScript para jogar.</p></noscript>
+<script src="world.js"></script>
+<script src="economy.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

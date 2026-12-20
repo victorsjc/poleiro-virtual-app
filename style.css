@@ -156,3 +156,88 @@ button:disabled{cursor:not-allowed}
 .hen.fade{opacity:0;transition:opacity 1.6s}
 #healthCard.alarm{border-color:#E3A59D;background:#FFF6F4}
 #btnLeaf:not(:disabled){background:#DDEFD6;border-color:var(--green);color:var(--green)}
+
+/* ---------- v7: moedas, estações, clima, plantas, loja ---------- */
+.scene{isolation:isolate}
+.deco{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.d-back{z-index:1}
+.d-tree{z-index:660}
+.d-front{z-index:945}
+.fx{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 1.2s}
+.fx-rain{z-index:950;background:
+  repeating-linear-gradient(105deg,rgba(255,255,255,0) 0 9px,rgba(190,215,240,.55) 9px 10px);
+  background-size:60px 60px;animation:rain .55s linear infinite}
+@keyframes rain{to{background-position:-18px 60px}}
+.scene[data-wx=rain] .fx-rain{opacity:.7}
+.scene[data-wx=rain][data-time=day] .tint{background:rgba(60,80,110,.2)}
+.scene[data-wx=cloud][data-time=day] .tint{background:rgba(90,100,115,.1)}
+.scene[data-season=verao][data-wx=sun][data-time=day] .tint{background:rgba(255,200,80,.1)}
+.fx-leaves{z-index:951}
+.scene[data-season=outono] .fx-leaves{opacity:1;background:
+  radial-gradient(circle at 10% 0,#D9822B 0 3px,transparent 4px),
+  radial-gradient(circle at 40% 0,#B8651B 0 3px,transparent 4px),
+  radial-gradient(circle at 70% 0,#E0A23A 0 3px,transparent 4px),
+  radial-gradient(circle at 90% 0,#C4701F 0 3px,transparent 4px);
+  background-size:100% 120px;animation:leaves 6s linear infinite}
+@keyframes leaves{from{background-position:0 -120px}to{background-position:30px 120px}}
+.scene[data-season=inverno] .bg{filter:saturate(.7) brightness(1.04) hue-rotate(-8deg)}
+.scene[data-season=outono] .bg{filter:sepia(.35) saturate(1.1) hue-rotate(-12deg)}
+.scene[data-season=primavera] .bg{filter:saturate(1.15) brightness(1.03)}
+.scene[data-season=verao] .bg{filter:saturate(1.2) brightness(1.04)}
+.tree .sway{transform-box:fill-box;transform-origin:50% 90%;animation:sway 5s ease-in-out infinite alternate}
+@keyframes sway{to{transform:rotate(1.6deg)}}
+.vane{transform-box:fill-box;transform-origin:30% 50%;animation:sway 3s ease-in-out infinite alternate}
+.halo{opacity:.0;transition:opacity 1s}
+.scene[data-time=night] .halo{opacity:.35}
+.wxchip{position:absolute;left:10px;top:10px;z-index:960;background:rgba(255,255,255,.88);border:1px solid var(--line);border-radius:12px;padding:3px 9px;font-size:12px;font-weight:700;pointer-events:none}
+.tint{z-index:1000}
+.who h1+p{margin-top:2px}
+.pill{font:inherit}
+button.pill{cursor:pointer}
+.coin{width:18px;height:18px;flex:none}
+.coinpill.bump{animation:bump .5s}
+@keyframes bump{40%{transform:scale(1.18)}}
+.menubtn{padding:6px 10px}
+.menubtn svg{width:20px;height:20px}
+.counters{align-items:center}
+.top{gap:8px}
+
+.goals{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.goal{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:14px;background:#F7FAF4}
+.goal .gtx{flex:1;min-width:0;display:flex;flex-direction:column}
+.goal .gtx b{font-size:15px}
+.gchk{flex:none;width:22px;height:22px;border-radius:11px;border:2px solid #B9C4B0;background:#fff}
+.goal.done{background:#EAF3E4}
+.goal.done .gchk{background:var(--green);border-color:var(--green);box-shadow:inset 0 0 0 4px #fff}
+.goal.done .gtx{opacity:.65}
+.gco{flex:none;display:flex;align-items:center;gap:3px;font-weight:800;font-size:14px}
+.goal.done .gco{opacity:.5}
+
+.grow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}
+.grow p{flex:1}
+#gardenCard .btn.small{min-width:92px}
+
+/* loja e menu */
+.sheet{position:fixed;inset:0;background:var(--bg);overflow:auto;z-index:3500}
+.sheet-in{max-width:480px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+.sheet-hd{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.sheet-in h1{font-size:24px}
+.shophd{margin-top:8px;font-size:15px;color:var(--green)}
+.shoplist{display:flex;flex-direction:column;gap:8px}
+.item{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:16px;background:#fff}
+.item.have{background:#EAF3E4}
+.item .ico{width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:#DCEBD6;color:var(--green)}
+.item .inf b{font-size:15px}
+.item .inf p{margin-top:2px}
+.item .need{grid-column:2/4;font-size:12px}
+.btn.buy{display:flex;align-items:center;gap:6px;min-width:84px;justify-content:center;background:var(--yolk);border-color:var(--yolk)}
+.btn.buy:disabled{background:#F4F7F0;border-color:var(--line)}
+.item.have .btn.buy{background:transparent;border-color:transparent;color:var(--green)}
+.btn.danger{background:#F8DCD6;border-color:var(--red);color:#8A231B}
+.ask{display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:14px;background:#FFF6F4;border:1px solid #E3A59D}
+.sheet hr{border:0;border-top:1px solid var(--line);width:100%;margin:6px 0}
+.badges{max-height:none}
+
+@media (prefers-reduced-motion:reduce){
+.fx-rain,.fx-leaves,.tree .sway,.vane,.coinpill.bump{animation:none}
+}
