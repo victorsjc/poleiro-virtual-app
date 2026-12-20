@@ -19,6 +19,8 @@ O progresso fica salvo no navegador (`localStorage`).
    - De dia o **gavião** ronda. Toque nele para espantar, ou recolha os pintinhos no poleiro. O Caramelo espanta metade deles sozinho.
    - Ao entardecer, **leve os pintinhos para o poleiro**. De noite o **lagarto** aparece e leva pelo menos 1 pintinho de quem ficou do lado de fora.
    - O poleiro é aberto sozinho ao amanhecer.
+   - **Os bichos vão e vêm:** ficam um tempo no sítio, somem e voltam em hora aleatória. Quem tem pouca amizade demora mais para voltar. Brincar com um bicho (também depois de virarem amigos) faz ele ficar mais tempo e voltar mais cedo. Se você ignora um amigo, o vínculo esfria aos poucos.
+   - **À noite** todos vão dormir e só o Seu Galdino, se já for amigo, fica no poleiro. De manhã eles voltam aos poucos.
 6. Você pode fechar o jogo: ela nunca passa mal de verdade enquanto você está fora, e pode ter ovo novo quando voltar.
 
 ## Publicar

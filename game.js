@@ -57,10 +57,10 @@ const lizardSvg = '<svg viewBox="0 0 170 60" aria-hidden="true"><path d="M126 34
 const FRIENDS = [
   { id: 'dog', name: 'Caramelo', kind: 'Cachorro', svg: dogSvg, w: 26, x: 85, y: 89,
     ok: (s) => s.laid >= 1, hint: 'Aparece depois do 1º ovo',
-    perk: 'Vigia o galinheiro: o carinho dura mais e ele espanta metade dos gaviões.' },
+    perk: 'Vigia o galinheiro: o carinho dura mais e, quando está no sítio, ele espanta metade dos gaviões.' },
   { id: 'rooster', name: 'Seu Galdino', kind: 'Galo', svg: roosterSvg, w: 22, x: 58, y: 82, roam: [30, 80],
     ok: (s) => s.laid >= 2, hint: 'Aparece depois do 2º ovo',
-    perk: 'Todo ovo choca mais rápido e ele avisa quando o gavião chega.' },
+    perk: 'Todo ovo choca mais rápido. Dorme no poleiro e, quando está no sítio, avisa do gavião.' },
   { id: 'cat', name: 'Mingau', kind: 'Gato', svg: catSvg, w: 13, x: 23, y: 31,
     ok: (s) => s.laid >= 3, hint: 'Aparece depois do 3º ovo',
     perk: 'Caça ratos: a comida dura mais.' },
@@ -97,14 +97,15 @@ let ui = {};        // referências de DOM
 let tickN = 0, talkT = 0, prevSit = null;
 const cool = {};
 
+// p: amizade (0-100) · f: já é amigo · v: fica no sítio até · w: volta em · b: vínculo do amigo
+const fr0 = () => ({ p: 0, f: false, v: 0, w: 0, b: 100 });
 const fresh = (hen, name) => ({
   v: 1, hen, name,
   stats: { food: 80, water: 80, love: 70, clean: 90 },
   lay: 0, nest: 0, eggs: 0, laid: 0, hatched: 0,
   inc: null, chicks: [],
   fr: {
-    dog: { p: 0, f: false, v: 0 }, rooster: { p: 0, f: false, v: 0 }, cat: { p: 0, f: false, v: 0 },
-    cow: { p: 0, f: false, v: 0 }, horse: { p: 0, f: false, v: 0 }, pig: { p: 0, f: false, v: 0 }
+    dog: fr0(), rooster: fr0(), cat: fr0(), cow: fr0(), horse: fr0(), pig: fr0()
   },
   ach: {}, last: Date.now(),
   clock: 0, inside: false, lost: 0, scared: 0, nights: 0
@@ -119,7 +120,8 @@ function load() {
     const defs = fresh(o.hen, o.name);
     const merged = Object.assign({}, defs, o);
     // jogos salvos em versões antigas ganham os bichos novos
-    merged.fr = Object.assign({}, defs.fr, o.fr || {});
+    merged.fr = {};
+    for (const id of Object.keys(defs.fr)) merged.fr[id] = Object.assign({}, defs.fr[id], (o.fr || {})[id] || {});
     merged.stats = Object.assign({}, defs.stats, o.stats || {});
     return merged;
   } catch (e) { return null; }
@@ -135,7 +137,13 @@ const isGood = () => KEYS.every((k) => s.stats[k] >= 30) && avg() >= 55;
 const layNeed = () => (hasPerk('cow') ? LAY_SECS * 0.8 : LAY_SECS);
 const incSecs = () => (hasPerk('rooster') ? INCUBATE_SECS * 0.67 : INCUBATE_SECS);
 const visiting = (id) => s.fr[id].v > Date.now() && !s.fr[id].f;
-const here = (id) => s.fr[id].f || s.fr[id].v > Date.now();
+// o galo amigo é o único que dorme no poleiro à noite
+const sleepsHere = (id) => id === 'rooster' && s.fr.rooster.f && phaseOf(s.clock) === 'night';
+const here = (id) => s.fr[id].v > Date.now() || sleepsHere(id);
+const bond = (id) => (s.fr[id].f ? s.fr[id].b : s.fr[id].p);
+// quanto mais vínculo, mais tempo no sítio e menos tempo fora
+const staySecs = (id) => (45 + 0.35 * bond(id)) * rnd(0.85, 1.15);
+const awaySecs = (id) => (150 - 125 * bond(id) / 100) * rnd(0.75, 1.25);
 
 function advance(dt) {
   const out = { away: dt > 20, eggs: 0, hatched: 0, failed: 0 };
@@ -174,24 +182,54 @@ function advance(dt) {
     }
   }
 
-  // visitas dos bichos (só com o jogo aberto)
+  updateFriends(dt, out.away);
+  return out;
+}
+
+function updateFriends(dt, away) {
   const now = Date.now();
+  const ph = phaseOf(s.clock);
+  const nightish = ph === 'dusk' || ph === 'night';
+  const dawnMs = nightish ? Math.max(0, 330 - s.clock) * 1000 : 0; // até o amanhecer
+  const goesAway = (id) => { s.fr[id].v = 0; s.fr[id].w = now + dawnMs + awaySecs(id) * 1000; };
+
   for (const f of FRIENDS) {
     const st = s.fr[f.id];
-    if (st.v && st.v < now) {
+    const sleeps = f.id === 'rooster' && st.f;
+    // o vínculo esfria se você não brinca com o amigo
+    if (st.f && !away) st.b = Math.max(20, st.b - dt / 10);
+
+    // acabou o tempo no sítio
+    if (st.v && st.v <= now) {
       st.v = 0;
-      if (!st.f && !out.away) toast(`${f.name} foi embora, mas volta em breve.`);
+      if (!away && !st.f) toast(`${f.name} foi embora, mas volta em breve.`);
+      if (sleeps && nightish) st.w = 0; else goesAway(f.id);
     }
-  }
-  if (!out.away && !FRIENDS.some((f) => visiting(f.id))) {
-    const elig = FRIENDS.filter((f) => !s.fr[f.id].f && f.ok(s));
-    if (elig.length && Math.random() < dt / 25) {
-      const f = pick(elig);
-      s.fr[f.id].v = now + 55000;
-      toast(`${f.name} apareceu no sítio! Toque nele para brincar.`);
+    if (away) continue;
+
+    // anoitecer: todos vão para casa, menos o galo amigo
+    if (st.v > now) {
+      if (!sleeps && nightish && (ph === 'night' || Math.random() < dt / 10)) {
+        if (st.f) friendSay(f.id, 'Boa noite!');
+        goesAway(f.id);
+      }
+      continue;
     }
+    if (!(st.f || f.ok(s))) continue;
+    if (nightish) {
+      if (st.w && st.w < now + dawnMs) st.w = now + dawnMs + awaySecs(f.id) * 1000;
+      continue;
+    }
+
+    // volta sozinho, em hora aleatória (mais cedo quanto maior a amizade)
+    if (!st.w) { st.w = now + (st.f ? rnd(6, 50) : rnd(6, 20)) * 1000; continue; }
+    if (now < st.w) continue;
+    if (!st.f && FRIENDS.some((g) => g.id !== f.id && visiting(g.id))) continue;
+    st.v = now + staySecs(f.id) * 1000;
+    st.w = 0;
+    if (st.f) friendSay(f.id, pick(['Oi!', 'Voltei!', 'Cheguei!']));
+    else toast(`${f.name} apareceu no sítio! Toque nele para brincar.`);
   }
-  return out;
 }
 
 function hatch() {
@@ -264,14 +302,17 @@ function play(id) {
   if (cool.play && now < cool.play) return;
   if (s.stats.love < 40) { say('Estou triste demais para brincar…'); return; }
   cool.play = now + 1200;
+  // brincar também faz o bicho ficar mais tempo no sítio
+  if (st.v > now) st.v = Math.min(st.v + 8000, now + 90000);
   if (st.f) {
+    st.b = clamp(st.b + 15);
     s.stats.love = clamp(s.stats.love + 8);
     say(`Que festa com ${f.name}!`);
     pop('+8');
   } else {
     st.p = clamp(st.p + 20);
     if (st.p >= 100) {
-      st.f = true; st.v = 0;
+      st.f = true; st.b = 100;
       toast(`${s.name} e ${f.name} agora são amigos! ${f.perk}`);
     } else {
       say(`${f.name} gostou de brincar!`);
@@ -430,7 +471,9 @@ function wander() {
   }
   // bichos que passeiam pelo terreiro (o galo)
   for (const f of FRIENDS) {
-    if (f.roam && here(f.id)) place(ui.friendEls[f.id], rnd(f.roam[0], f.roam[1]), rnd(73, 88));
+    if (!f.roam || !here(f.id)) continue;
+    if (sleepsHere(f.id)) place(ui.friendEls[f.id], 36, 64); // dorme ao lado da porta do poleiro
+    else place(ui.friendEls[f.id], rnd(f.roam[0], f.roam[1]), rnd(73, 88));
   }
 }
 
@@ -476,6 +519,7 @@ function onPhase(p) {
     say('Vem, pintinhos!');
   }
   if (p === 'night') {
+    wander();
     ev.lizardIn = n ? 14 : null;
     if (n && !s.inside) toast('Anoiteceu! O lagarto vem aí. Recolha os pintinhos!', 4000);
   }
@@ -558,9 +602,9 @@ function runHawk() {
   glide(h, 70, 16, 3, 'ease-in-out', 1500);
   say('Cuidado, gavião!');
   toast('Gavião à vista! Toque nele para espantar ou recolha os pintinhos.', 4000);
-  if (hasPerk('rooster')) friendSay('rooster', 'Cocoricóóó! Gavião!');
+  if (hasPerk('rooster') && here('rooster')) friendSay('rooster', 'Cocoricóóó! Gavião!');
   later(() => glide(h, 40, 22, 3, 'ease-in-out', 1500), 3000);
-  if (hasPerk('dog') && Math.random() < 0.5) {
+  if (hasPerk('dog') && here('dog') && Math.random() < 0.5) {
     later(() => {
       if (h.dataset.state === 'circle') { friendSay('dog', 'Au au!'); fleeHawk('O Caramelo espantou o gavião!'); }
     }, 4500);
@@ -729,10 +773,19 @@ function render() {
     el.classList.toggle('here', isHere);
     el.classList.toggle('visiting', isVisit);
     c.card.classList.toggle('locked', !isHere && !st.f);
-    c.fill.style.width = (st.f ? 100 : st.p) + '%';
-    if (st.f) { c.stat.textContent = `Amigos! ${f.perk}`; c.btn.disabled = false; }
+    c.fill.style.width = bond(f.id) + '%';
+    const night = phaseOf(s.clock) === 'night';
+    if (st.f) {
+      c.stat.textContent = isHere
+        ? `Amigos! No sítio agora. ${f.perk}`
+        : `Amigos! ${night ? 'Foi dormir.' : 'Está fora do sítio.'} Quanto mais você brinca, mais cedo volta. ${f.perk}`;
+      c.btn.disabled = !isHere;
+    }
     else if (isVisit) { c.stat.textContent = 'Está visitando! Brinque para ficarem amigos.'; c.btn.disabled = false; }
-    else if (f.ok(s)) { c.stat.textContent = 'Deve aparecer logo…'; c.btn.disabled = true; }
+    else if (f.ok(s)) {
+      c.stat.textContent = night ? 'Foi dormir. Volta de manhã.' : (st.p > 0 ? 'Foi dar uma volta. Quanto mais amizade, mais cedo volta.' : 'Deve aparecer logo…');
+      c.btn.disabled = true;
+    }
     else { c.stat.textContent = f.hint; c.btn.disabled = true; }
   }
 
@@ -793,7 +846,7 @@ function tick() {
     const low = KEYS.reduce((m, k) => (s.stats[k] < s.stats[m] ? k : m), KEYS[0]);
     say(s.stats[low] < 30 ? NEED[low] : pick(IDLE));
   }
-  if (hasPerk('rooster') && Math.random() < 1 / 45) friendSay('rooster', 'Cocoricóóó!');
+  if (hasPerk('rooster') && here('rooster') && phaseOf(s.clock) !== 'night' && Math.random() < 1 / 45) friendSay('rooster', 'Cocoricóóó!');
   if (tickN++ % 5 === 0) save();
 }
 
@@ -847,7 +900,7 @@ function showIntro() {
 /* ---------- início ---------- */
 // gancho de teste: abra o jogo com ?debug no endereço
 if (/[?&]debug\b/.test(location.search)) {
-  window.__poleiro = { ev, runHawk, runLizard, get s() { return s; } };
+  window.__poleiro = { ev, runHawk, runLizard, awaySecs, staySecs, here, get s() { return s; } };
 }
 
 s = load();
