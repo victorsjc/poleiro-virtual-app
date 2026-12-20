@@ -270,3 +270,71 @@ button.pill{cursor:pointer}
 @media (prefers-reduced-motion:reduce){.scene.fast .boostchip{animation:none}}
 
 .sheet-top{position:sticky;top:0;z-index:2;margin:-6px -14px 0;padding:8px 14px;background:var(--bg)}
+
+/* ---------- v14: lago, patos e painel de raças ---------- */
+.k-d{display:none}
+body[data-view=lago] .k-c{display:none}
+body[data-view=lago] .k-d{display:block}
+
+/* barra de ícones para trocar de raça */
+body.hasbar #app{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+body.hasbar #toast{bottom:calc(104px + env(safe-area-inset-bottom))}
+.breeds{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2400;display:flex;gap:6px;padding:6px;background:rgba(255,255,255,.95);border:1px solid var(--line);border-radius:30px;box-shadow:0 8px 24px rgba(31,42,30,.2)}
+.breed{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:104px;min-height:76px;padding:6px 10px 5px;border-radius:24px;border:2px solid transparent;background:transparent;font-weight:800;font-size:13px;color:var(--muted);transition:background .15s,border-color .15s}
+.breed .bico{position:relative;display:block;width:44px;height:44px;transition:transform .15s}
+.breed .bico svg{display:block;width:100%;height:100%}
+.breed.on{border-color:var(--green);background:#EAF3E4;color:var(--ink)}
+.breed.on .bico{transform:scale(1.1)}
+.breed:active .bico{transform:scale(.92)}
+.breed .dot{position:absolute;right:-4px;top:-4px;width:17px;height:17px;border-radius:9px;border:2px solid #fff;background:var(--yolk)}
+.breed .dot.hot{background:var(--red);animation:pulse 1s infinite}
+
+/* cena do lago */
+.dk{transition:left 3.4s ease-in-out,top 3.4s ease-in-out,opacity .4s,transform .4s}
+.dk::before{content:"";position:absolute;left:-4%;right:-4%;bottom:2%;height:20%;border-radius:50%;border:2px solid rgba(255,255,255,.8);animation:rip 2.6s ease-out infinite;pointer-events:none}
+.dk.kid::before{border-width:1.5px}
+@keyframes rip{from{transform:scale(.55);opacity:.9}to{transform:scale(1.25);opacity:0}}
+.dk .bob{animation-duration:2.4s}
+.dk.kid .bob{animation-duration:1.1s}
+.dk.joy .bob{animation-duration:.7s}
+.dk.sleep .bob{animation-duration:4.5s}
+.dk.sleep .eye{animation:none;transform:scaleY(.12)}
+.dk.sleep::before{animation-duration:5s}
+.dk.sad .bob{filter:saturate(.55)}
+.dk.sitting .bob{animation:none;transform:translateY(8%) scaleY(.93)}
+.dk.sitting::before{display:none}
+.dk.dive .bob{animation:dive 1s ease-in-out}
+@keyframes dive{35%{transform:translateY(45%) scaleY(.7)}70%{transform:translateY(-22%)}}
+
+/* cartões do lago */
+.kids{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.kidchip{display:flex;align-items:center;gap:8px;padding:6px 12px 6px 8px;border-radius:16px;background:#F7FAF4;border:1px solid var(--line)}
+.kidchip .kav{width:40px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:10px;background:#DDE8F3;padding:3px}
+.kidchip .kav svg{width:100%;height:100%}
+.kidchip b{font-size:14px}
+
+/* descoberta do lago */
+.lakein{text-align:center;align-items:center;padding-top:max(32px,env(safe-area-inset-top))}
+.lakeart{display:flex;align-items:flex-end;justify-content:center;gap:6px;width:100%;padding:18px 10px 10px;border-radius:22px;background:linear-gradient(#BFE0F3,#7FC0DC 55%,#4A9DC3)}
+.lakeart svg{display:block;height:auto}
+.lakeart .la1{width:36%}.lakeart .la2{width:34%}
+.lakeart .la3{display:flex;flex-direction:column;gap:2px;width:22%}
+.lakein p{max-width:36ch}
+
+@media (prefers-reduced-motion:reduce){.dk::before,.breed .dot.hot{animation:none}.dk.dive .bob{animation:none}}
+
+/* ---------- v15: inimigos, doenças e amigos do lago ---------- */
+.gator,.fox{opacity:0;pointer-events:none;transition:opacity .3s,left 3s linear,top 3s linear}
+.gator.on{opacity:1;pointer-events:auto;filter:drop-shadow(0 4px 3px rgba(0,0,0,.25))}
+.fox.on{opacity:1}
+.gator.on::after{content:"!";position:absolute;right:0;top:-40%;width:22px;height:22px;border-radius:11px;background:var(--red);color:#fff;font-weight:800;font-size:14px;line-height:22px;text-align:center;animation:pulse 1s infinite}
+.gator .bob{animation:crawl .8s ease-in-out infinite}
+.fox .bob{animation:crawl .45s ease-in-out infinite}
+.dk.kid.inside{opacity:0;pointer-events:none}
+.dk.sick .bob{filter:hue-rotate(60deg) saturate(.55) brightness(1.08)}
+.lkfr.dk::before{left:-2%;right:-2%}
+.remedy .bt b{display:flex;align-items:center;gap:8px}
+.remedy .bt svg{color:var(--green);flex:none}
+.remedy:disabled{opacity:.55}
+#lkHealth.sickcard{border-color:#E3A59D;background:#FFF6F4}
+@media (prefers-reduced-motion:reduce){.gator .bob,.fox .bob,.gator.on::after{animation:none}}

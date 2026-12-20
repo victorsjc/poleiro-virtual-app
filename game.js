@@ -152,7 +152,9 @@ const ACH = [
   ['up10', 'Dez melhorias: obra concluída', (s) => nUps() >= 10, 40],
   ['up20', 'Galinheiro dos sonhos', (s) => nUps() >= 20, 120],
   ['adulta', 'Já é adulta', (s) => s.age >= 12, 10],
-  ['idosa', 'Melhor idade', (s) => s.age >= 90, 40]
+  ['idosa', 'Melhor idade', (s) => s.age >= 90, 40],
+  ...LAKE_ACH,
+  ...LAKE_ACH2
 ];
 
 /* ---------- estado e persistência ---------- */
@@ -189,7 +191,8 @@ function farm0() {
     coins: 0, earned: 0, up: {}, dn: 0, dacc: 0, s0, se: s0, ss: [s0],
     wx: 'sun', wxd: 'sun', rainAt: null, rainLeft: 0, rainDur: 0, wxNext: rollWx(SEASONS[s0].id),
     tree: { st: 0, g: 0, w: 70, fruit: 0, h: 0 }, weeds: 10, weeded: 0,
-    goals: [], gdone: {}, dc: freshDc(), gd: 0
+    goals: [], gdone: {}, dc: freshDc(), gd: 0,
+    lk: lake0()
   };
 }
 
@@ -224,6 +227,11 @@ function load() {
     merged.dc = Object.assign({}, defs.dc, o.dc || {});
     merged.dc.a = Object.assign({}, defs.dc.a, (o.dc || {}).a || {});
     merged.gdone = Object.assign({}, o.gdone || {});
+    merged.lk = Object.assign({}, defs.lk, o.lk || {});
+    merged.lk.stats = Object.assign({}, defs.lk.stats, (o.lk || {}).stats || {});
+    merged.lk.kids = Array.isArray((o.lk || {}).kids) ? o.lk.kids.filter((k) => k && k.n) : [];
+    merged.lk.fr = {};
+    for (const id of Object.keys(defs.lk.fr)) merged.lk.fr[id] = Object.assign({}, defs.lk.fr[id], ((o.lk || {}).fr || {})[id] || {});
     merged.ss = Array.isArray(o.ss) ? o.ss : defs.ss;
     merged.goals = Array.isArray(o.goals) ? o.goals.filter((id) => GOAL_BY[id]) : [];
     return merged;
@@ -239,7 +247,7 @@ const hasPerk = (id) => s.fr[id].f;
 const avg = () => KEYS.reduce((a, k) => a + s.stats[k], 0) / KEYS.length;
 const isGood = () => KEYS.every((k) => s.stats[k] >= 30) && avg() >= 55;
 // multiplicadores de aceleração do instante (ver tick): geral, choco e postura
-let ex = { all: 1, hatch: 1, lay: 1 };
+let ex = { all: 1, hatch: 1, lay: 1, lhatch: 1, llay: 1 };
 const layNeed = () => (hasPerk('cow') ? LAY_SECS * 0.8 : LAY_SECS) * worldMods().lay;
 const incSecs = () => (hasPerk('rooster') ? INCUBATE_SECS * 0.67 : INCUBATE_SECS);
 const visiting = (id) => s.fr[id].v > s.gms && !s.fr[id].f;
@@ -317,6 +325,7 @@ function advance(dt) {
   }
 
   updateFriends(dt, out.away);
+  lakeAdvance(dt, out.away);
   return out;
 }
 
@@ -509,6 +518,7 @@ function place(el, x, y) {
   const fl = $('.fl', el);
   if (fl && prev != null && x !== prev) fl.classList.toggle('r', x > prev);
   el._x = x;
+  el._y = y;
 }
 
 function buildScene() {
@@ -756,6 +766,7 @@ function teleport(el, x, y) {
 }
 
 function cancelEvents() {
+  cancelLakeEvents();
   ev.timers.forEach(clearTimeout);
   ev.timers = [];
   ev.busy = false;
@@ -789,6 +800,7 @@ function onPhase(p) {
     release();
   }
   economyPhase(p);
+  lakeOnPhase(p);
 }
 
 // um novo dia no sítio: estação, clima, plantas, mesada e metas novas
@@ -960,11 +972,11 @@ function runLizard() {
 /* ---------- interface ---------- */
 function buildUI() {
   ui.stat = {};
-  document.querySelectorAll('.stat').forEach((el) => {
+  document.querySelectorAll('#viewSitio .stat').forEach((el) => {
     ui.stat[el.dataset.k] = { el, fill: $('.bar>i', el), bar: $('.bar', el), val: $('.val', el) };
   });
   ui.acts = {};
-  document.querySelectorAll('.act').forEach((b) => {
+  document.querySelectorAll('#viewSitio .act').forEach((b) => {
     ui.acts[b.dataset.a] = b;
     b.addEventListener('click', () => act(b.dataset.a));
   });
@@ -1149,6 +1161,7 @@ function render() {
   renderGuard();
   renderWorld();
   renderEconomy();
+  renderLake();
 }
 
 function renderHealth() {
@@ -1228,16 +1241,17 @@ function tick() {
     s[k] -= u;
     return 1 + (mult - 1) * u / rdt;
   };
-  ex = {
-    all: burn('bl', true, BOOST_MULT.all),
-    hatch: burn('bh', s.inc !== null, BOOST_MULT.hatch),
-    lay: burn('bg', canLay(), BOOST_MULT.lay)
-  };
+  // choco e postura aceleram o habitat em que você está (sítio ou lago)
+  const mAll = burn('bl', true, BOOST_MULT.all);
+  const mHatch = burn('bh', hatchOn(), BOOST_MULT.hatch);
+  const mLay = burn('bg', layOn(), BOOST_MULT.lay);
+  const inLake = atLake();
+  ex = { all: mAll, hatch: inLake ? 1 : mHatch, lay: inLake ? 1 : mLay, lhatch: inLake ? mHatch : 1, llay: inLake ? mLay : 1 };
   const dt = rdt * ex.all / TS;                      // segundos de jogo
   const out = advance(dt);
   if (pendingEnd) { const k = pendingEnd; pendingEnd = null; abandon(!out.away, 'died', k); return; }
   if (s.neg >= NEG_LIMIT) { abandon(!out.away); return; }
-  if (!out.away) threatTick(dt);
+  if (!out.away) { if (atLake()) lakeThreatTick(dt); else threatTick(dt); }   // cada habitat só tem inimigos quando você está nele
   if (out.away && s.neg > 0) {
     negLevel = NEG_STEPS.filter((x) => s.neg >= x).length;
     toast('Eles passaram necessidade enquanto você estava fora! Dê comida e água logo.', 4500);
@@ -1271,13 +1285,14 @@ function startGame() {
   if (!s.goals.length) rollGoals();
   buildUI();
   buildScene();
+  lakeBuild();
   setInterval(tick, 1000);
   setInterval(wander, 4200);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') tick(); else save();
   });
   addEventListener('pagehide', save);
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeShop(); closeMenu(); } });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeShop(); closeMenu(); $('#lakeIntro').hidden = true; } });
   tick();
   wander();
 }
@@ -1367,7 +1382,7 @@ function showIntro() {
 /* ---------- início ---------- */
 // gancho de teste: abra o jogo com ?debug no endereço
 if (/[?&]debug\b/.test(location.search)) {
-  window.__poleiro = { syncChicks, wander, get TS() { return TS; }, setPace, fmtLen, fmtClock, newDay, worldMods, rollGoals, checkGoals, buyUpgrade, restartAll, gain, ev, runHawk, abandon, endNight, leaves, runLizard, awaySecs, staySecs, here, get s() { return s; } };
+  window.__poleiro = { syncChicks, wander, get TS() { return TS; }, setPace, fmtLen, fmtClock, newDay, worldMods, rollGoals, checkGoals, buyUpgrade, restartAll, gain, ev, runHawk, abandon, endNight, leaves, runLizard, awaySecs, staySecs, here, setView, lakeAdvance, runGator, runFox, lakeDawn, lkRemedy, lkPlayFriend, lkHide, lkev, lakeOnPhase, lkAct, lkSwim, lkCollect, lkStartHatch, lakeWander, discoverLake, lkHatch, lui: () => lui, get s() { return s; } };
 }
 
 s = load();

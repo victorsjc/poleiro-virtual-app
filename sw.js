@@ -1,5 +1,5 @@
-const CACHE = 'poleiro-v13';
-const ASSETS = ['./', 'index.html', 'style.css', 'world.js', 'economy.js', 'game.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+const CACHE = 'poleiro-v15';
+const ASSETS = ['./', 'index.html', 'style.css', 'world.js', 'economy.js', 'lago.js', 'lagovida.js', 'game.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));

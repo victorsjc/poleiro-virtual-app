@@ -99,7 +99,8 @@ function gain(n, why, raw) {
 const freshDc = () => ({
   a: { food: 0, water: 0, love: 0, clean: 0 },
   eggs: 0, laid: 0, hatched: 0, plays: 0, visits: 0, newFriend: 0, shoo: 0, tw: 0, weed: 0, fruit: 0,
-  loveDusk: 0, cleanDusk: 0, chicksDusk: 0, gather: 0, chicksNight: 0, quiet: 0, rainAct: 0
+  loveDusk: 0, cleanDusk: 0, chicksDusk: 0, gather: 0, chicksNight: 0, quiet: 0, rainAct: 0,
+  lkClean: 0, lkFeed: 0, lkSwim: 0, lkEgg: 0, lkHatch: 0, lkShoo: 0, lkCure: 0, lkPlayF: 0, lkQuiet: 0
 });
 
 // sp = meta ligada à fase da vida, estação ou clima (aparece com prioridade)
@@ -124,6 +125,18 @@ const GOALS = [
   { id: 'tw1', grp: 'tree', name: 'Plantinha com sede', txt: 'Regue a árvore', need: 1, coins: 5, get: (d) => d.tw, ok: (c) => c.tree >= 1 && c.treeW < 75 },
   { id: 'fruit', grp: 'tree', name: 'Feira do sítio', txt: 'Colha as frutas da árvore', need: 1, coins: 8, get: (d) => d.fruit, ok: (c) => c.fruit >= 1 },
 
+  // metas do lago (só aparecem depois que a galinha descobre o lago)
+  { id: 'lkClean', grp: 'lkclean', name: 'Lago de cartão-postal', txt: 'Limpe o lago 2 vezes', need: 2, coins: 6, get: (d) => d.lkClean, ok: (c) => c.lake },
+  { id: 'lkFeed', grp: 'lkfeed', name: 'Banquete aquático', txt: 'Dê milho aos patos', need: 1, coins: 3, get: (d) => d.lkFeed, ok: (c) => c.lake && c.lkFood < 85 },
+  { id: 'lkSwim', grp: 'lkswim', name: 'Nado sincronizado', txt: 'Nade com a família do lago 2 vezes', need: 2, coins: 6, get: (d) => d.lkSwim, ok: (c) => c.lake && c.lkKids >= 1 },
+  { id: 'lkEgg', grp: 'lkegg', name: 'Omelete de pata', txt: 'Colete 1 ovo de pata', need: 1, coins: 5, get: (d) => d.lkEgg, ok: (c) => c.lake && c.lkLaid >= 1 },
+  { id: 'lkHatch', grp: 'lkhatch', name: 'Mais um na fila indiana', txt: 'Faça nascer 1 filhote de pato', need: 1, coins: 10, get: (d) => d.lkHatch, ok: (c) => c.lake && (c.lkEggs > 0 || c.lkInc) },
+
+  { id: 'lkCure', grp: 'lkcure', name: 'Farmácia da natureza', txt: 'Cure a família do lago com um remédio natural', need: 1, coins: 12, get: (d) => d.lkCure, ok: (c) => c.lkSick },
+  { id: 'lkShoo', grp: 'lkshoo', name: 'Xô, jacaré!', txt: 'Espante 1 jacaré (toque nele)', need: 1, coins: 8, get: (d) => d.lkShoo, ok: (c) => c.lake && c.lkKids >= 1 && c.wx !== 'rain' },
+  { id: 'lkFriend', grp: 'lkfriend', name: 'Amizade anfíbia', txt: 'Brinque com um bicho do lago', need: 1, coins: 5, get: (d) => d.lkPlayF, ok: (c) => c.lkFriends >= 1 },
+  { id: 'lkQuiet', grp: 'lkquiet', name: 'Noite sem sustos no lago', txt: 'Amanheça com a família inteira no lago', need: 1, coins: 8, get: (d) => d.lkQuiet, ok: (c) => c.lake && c.lkKids >= 1 },
+
   // metas do momento: clima, estação e fase da vida
   { id: 'rainCare', grp: 'rain', sp: 1, name: 'Chuva de ouro', txt: 'Cuide da galinha durante a chuva (2 cuidados)', need: 2, coins: 8, get: (d) => d.rainAct, ok: (c) => c.rainDay },
   { id: 'heat', grp: 'water', sp: 1, name: 'Calorão', txt: 'Dê água à galinha no verão', need: 1, coins: 5, get: (d) => d.a.water, ok: (c) => c.se === 'verao' && c.water < 90 },
@@ -145,7 +158,9 @@ function goalCtx() {
     unlocked: FRIENDS.filter((f) => s.fr[f.id].f || f.ok(s)).length,
     canBefriend: FRIENDS.some((f) => !s.fr[f.id].f && f.ok(s)),
     tree: s.tree.st, treeW: s.tree.w, fruit: s.tree.fruit, weeds: s.weeds, shaded: shaded(),
-    food: s.stats.food, water: s.stats.water, love: s.stats.love
+    food: s.stats.food, water: s.stats.water, love: s.stats.love,
+    lake: !!s.lk.here, lkKids: s.lk.kids.length, lkLaid: s.lk.laid, lkEggs: s.lk.eggs, lkInc: s.lk.inc !== null, lkFood: s.lk.stats.food,
+    lkSick: !!s.lk.sick, lkFriends: LK_FRIENDS.filter((f) => s.lk.fr[f.id].f || f.ok(s)).length
   };
 }
 
@@ -212,27 +227,38 @@ const MESADA = [
 ];
 
 function economyNewDay() {
-  const m = Math.min(s.chicks.length, 12) + nFriends();
-  if (s.dn > 0 && m > 0) gain(m, `${pick(MESADA)} (${s.chicks.length} pintinhos e ${nFriends()} amigos).`);
+  const kids = s.lk && s.lk.here ? s.lk.kids.length : 0;
+  const m = Math.min(s.chicks.length + kids, 12) + nFriends();
+  if (s.dn > 0 && m > 0) gain(m, `${pick(MESADA)} (${s.chicks.length} pintinhos${kids ? `, ${kids} filhotes de pato` : ''} e ${nFriends()} amigos).`);
   rollGoals();
 }
 
 /* ---------- aceleração do tempo ---------- */
 const BOOST_MULT = { all: 2, hatch: 10, lay: 10 };   // força de cada aceleração
 const BOOSTS = [
-  { id: 'all', key: 'bl', name: 'Tempo 2x', secs: 60, cost: 10, txt: '1 minuto', desc: 'Tudo anda 2x mais rápido: dia, fome, sede, ovos, visitas, plantas e prazos.' },
-  { id: 'hatch', key: 'bh', name: 'Chocar 10x', secs: 30, cost: 3, txt: '30 segundos', desc: 'Só o choco do ovo anda 10x mais rápido.' },
-  { id: 'lay', key: 'bg', name: 'Ovos 10x', secs: 30, cost: 3, txt: '30 segundos', desc: 'A galinha bota 10x mais rápido, para você coletar logo.' }
+  { id: 'all', key: 'bl', name: 'Tempo 2x', secs: 60, cost: 10, txt: '1 minuto', desc: 'Tudo anda 2x mais rápido: sítio e lago, dia, fome, sede, ovos, visitas, plantas e prazos.' },
+  { id: 'hatch', key: 'bh', name: 'Chocar 10x', secs: 30, cost: 3, txt: '30 segundos', desc: 'Só o choco do ovo anda 10x mais rápido (no habitat em que você está).' },
+  { id: 'lay', key: 'bg', name: 'Ovos 10x', secs: 30, cost: 3, txt: '30 segundos', desc: 'A postura anda 10x mais rápida (no habitat em que você está): colete os ovos logo.' }
 ];
 // a postura só avança com a galinha bem cuidada, o ninho com vaga e sem ovo no choco
 const canLay = () => s.inc === null && s.nest < nestMax() && isGood() && !(s.hs && s.hs.stage === 'weak');
+// choco e postura valem para o habitat aberto no momento (sítio ou lago)
+const hatchOn = () => (atLake() ? s.lk.inc !== null : s.inc !== null);
+const layOn = () => (atLake() ? lkCanLay() : canLay());
 function boostReason(b) {
   if (s[b.key] > 0) return 'Ativo';
-  if (b.id === 'hatch' && s.inc === null) return 'Sem ovo no choco';
+  const lake = atLake();
+  if (b.id === 'hatch' && !hatchOn()) return 'Sem ovo no choco';
   if (b.id === 'lay') {
-    if (s.inc !== null) return 'Está chocando';
-    if (s.nest >= nestMax()) return 'Ninho cheio';
-    if (!canLay()) return 'Cuide dela primeiro';
+    if (lake) {
+      if (s.lk.inc !== null) return 'Está chocando';
+      if (s.lk.nest >= LK_NEST_MAX) return 'Ninho cheio';
+      if (!lkCanLay()) return 'Cuide deles primeiro';
+    } else {
+      if (s.inc !== null) return 'Está chocando';
+      if (s.nest >= nestMax()) return 'Ninho cheio';
+      if (!canLay()) return 'Cuide dela primeiro';
+    }
   }
   if (s.coins < b.cost) return `Faltam ${b.cost - s.coins}`;
   return '';
@@ -247,29 +273,33 @@ function buyBoost(id) {
 }
 const mmss = (sec) => `${Math.floor(sec / 60)}:${String(Math.ceil(sec % 60) % 60).padStart(2, '0')}`;
 function renderBoost() {
-  const box = $('#boostList');
-  if (!box.children.length) {
+  for (const box of document.querySelectorAll('.boostlist')) {
+    if (!box.children.length) {
+      for (const b of BOOSTS) {
+        const el = mk('button', 'boost', `<span class="bt"><b>${b.name}</b><span class="bc"></span></span><span class="muted">${b.desc}</span><span class="muted bs"></span>`);
+        el.type = 'button';
+        el.dataset.id = b.id;
+        el.addEventListener('click', () => buyBoost(b.id));
+        box.appendChild(el);
+      }
+    }
     for (const b of BOOSTS) {
-      const el = mk('button', 'boost', `<span class="bt"><b>${b.name}</b><span class="bc"></span></span><span class="muted">${b.desc}</span><span class="muted bs"></span>`);
-      el.type = 'button';
-      el.dataset.id = b.id;
-      el.addEventListener('click', () => buyBoost(b.id));
-      box.appendChild(el);
+      const el = box.querySelector(`[data-id="${b.id}"]`);
+      const why = boostReason(b), on = s[b.key] > 0;
+      el.disabled = !!why;
+      el.classList.toggle('on', on);
+      $('.bc', el).innerHTML = on ? `Ativo · ${mmss(s[b.key])}` : `${COIN_SVG}${b.cost}`;
+      $('.bs', el).textContent = on ? '' : (why || `Dura ${b.txt}`);
     }
   }
-  for (const b of BOOSTS) {
-    const el = box.querySelector(`[data-id="${b.id}"]`);
-    const why = boostReason(b), on = s[b.key] > 0;
-    el.disabled = !!why;
-    el.classList.toggle('on', on);
-    $('.bc', el).innerHTML = on ? `Ativo · ${mmss(s[b.key])}` : `${COIN_SVG}${b.cost}`;
-    $('.bs', el).textContent = on ? '' : (why || `Dura ${b.txt}`);
-  }
   const act = BOOSTS.filter((b) => s[b.key] > 0).map((b) => `${b.name} ${mmss(s[b.key])}`);
-  const chip = $('#boostChip');
-  chip.hidden = !act.length;
-  if (act.length) chip.textContent = act.join(' · ');
-  $('#scene').classList.toggle('fast', s.bl > 0);
+  for (const id of ['#boostChip', '#lboostChip']) {
+    const chip = $(id);
+    if (!chip) continue;
+    chip.hidden = !act.length;
+    if (act.length) chip.textContent = act.join(' · ');
+  }
+  for (const id of ['#scene', '#lscene']) { const sc = $(id); if (sc) sc.classList.toggle('fast', s.bl > 0); }
 }
 
 /* ---------- loja ---------- */
@@ -309,7 +339,14 @@ function renderShop() {
   });
   box.parentElement.scrollTop = top;
 }
-function openShop() { shopOpen = true; $('#shop').hidden = false; renderShop(); }
+function openShop() {
+  shopOpen = true;
+  $('#shop').hidden = false;
+  const back = atLake() ? 'Voltar ao lago' : 'Voltar ao sítio';
+  $('#btnShopTop').textContent = back;
+  $('#btnShopClose').textContent = back;
+  renderShop();
+}
 function closeShop() { shopOpen = false; $('#shop').hidden = true; }
 
 /* ---------- tela ---------- */
@@ -317,20 +354,28 @@ function renderEconomy() {
   $('#cCoins').textContent = s.coins;
   renderBoost();
   checkGoals();
-  const list = $('#goalList');
-  if (list.children.length !== s.goals.length) {
-    list.innerHTML = '';
-    for (let i = 0; i < s.goals.length; i++) list.appendChild(mk('li', 'goal', '<span class="gchk"></span><div class="gtx"><b></b><span class="muted"></span></div><span class="gco"></span>'));
+  // metas do dia: cada tela mostra as suas (as do lago ficam no lago)
+  for (const list of document.querySelectorAll('.goals')) {
+    const lakeList = list.dataset.h === 'lago';
+    const ids = s.goals.filter((id) => id.startsWith('lk') === lakeList);
+    const sig = ids.join(',');
+    if (list.dataset.sig !== sig) {
+      list.dataset.sig = sig;
+      list.innerHTML = '';
+      if (!ids.length) list.appendChild(mk('li', 'muted hint', lakeList ? 'Hoje não saiu nenhuma meta do lago. As de hoje estão na tela das galinhas.' : 'Hoje só saíram metas do lago. Veja a tela dos patos!'));
+      for (let i = 0; i < ids.length; i++) list.appendChild(mk('li', 'goal', '<span class="gchk"></span><div class="gtx"><b></b><span class="muted"></span></div><span class="gco"></span>'));
+    }
+    ids.forEach((id, i) => {
+      const g = GOAL_BY[id], li = list.children[i];
+      const v = Math.min(g.need, Math.floor(g.get(s.dc, s)));
+      li.classList.toggle('done', !!s.gdone[id]);
+      $('b', li).textContent = g.name;
+      $('.muted', li).textContent = `${g.txt} (${v}/${g.need})`;
+      $('.gco', li).innerHTML = `+${Math.max(1, Math.round(g.coins * coinMult()))}${COIN_SVG}`;
+    });
   }
-  s.goals.forEach((id, i) => {
-    const g = GOAL_BY[id], li = list.children[i];
-    const v = Math.min(g.need, Math.floor(g.get(s.dc, s)));
-    li.classList.toggle('done', !!s.gdone[id]);
-    $('b', li).textContent = g.name;
-    $('.muted', li).textContent = `${g.txt} (${v}/${g.need})`;
-    $('.gco', li).innerHTML = `+${Math.max(1, Math.round(g.coins * coinMult()))}${COIN_SVG}`;
-  });
   const done = s.goals.filter((id) => s.gdone[id]).length;
-  $('#goalSub').textContent = s.gdone.bonus ? 'Dia perfeito! Volte amanhã para novas metas.' : `${done} de ${s.goals.length} cumpridas hoje. Metas novas a cada dia do sítio.`;
+  const sub = s.gdone.bonus ? 'Dia perfeito! Volte amanhã para novas metas.' : `${done} de ${s.goals.length} cumpridas hoje. Metas novas a cada dia do sítio.`;
+  for (const el of document.querySelectorAll('.goalsub')) el.textContent = sub;
   if (shopOpen) renderShop();
 }

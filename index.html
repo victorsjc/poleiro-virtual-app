@@ -31,8 +31,9 @@
 <svg viewBox="0 0 24 30" aria-hidden="true"><path d="M12 2c5 0 9 8 9 15a9 9 0 0 1-18 0C3 10 7 2 12 2z" fill="#FFF3DC" stroke="#C9B48A" stroke-width="1.5"/></svg>
 <b id="cEggs">0</b>
 </span>
-<span class="pill" aria-label="Pintinhos">
-<svg viewBox="0 0 60 60" aria-hidden="true"><ellipse cx="32" cy="40" rx="16" ry="13" fill="#F9D34A"/><circle cx="24" cy="26" r="12" fill="#F9D34A"/><path d="M13 27l-8 3 8 3z" fill="#F29A1E"/><circle cx="21" cy="24" r="2.3" fill="#1F2A1E"/></svg>
+<span class="pill" aria-label="Pintinhos e filhotes">
+<svg class="k-c" viewBox="0 0 60 60" aria-hidden="true"><ellipse cx="32" cy="40" rx="16" ry="13" fill="#F9D34A"/><circle cx="24" cy="26" r="12" fill="#F9D34A"/><path d="M13 27l-8 3 8 3z" fill="#F29A1E"/><circle cx="21" cy="24" r="2.3" fill="#1F2A1E"/></svg>
+<svg class="k-d" viewBox="0 0 60 50" aria-hidden="true"><ellipse cx="35" cy="34" rx="18" ry="12" fill="#FFE066"/><circle cx="20" cy="22" r="11" fill="#FFE066"/><path d="M9 24q-9 0-9 4 6 4 13 0z" fill="#F29A1E"/><circle cx="17" cy="20" r="2.2" fill="#1F2A1E"/></svg>
 <b id="cChicks">0</b>
 </span>
 <button type="button" class="pill menubtn" id="btnMenu" aria-label="Menu">
@@ -40,6 +41,8 @@
 </button>
 </div>
 </header>
+
+<div id="viewSitio">
 
 <section class="scene" id="scene" data-time="day" aria-label="O sítio">
 <svg class="bg" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -100,16 +103,16 @@
 
 <section class="card" id="boostCard">
 <h2>Acelerar o tempo</h2>
-<p class="muted">Gaste moedinhas para o sítio andar mais rápido por um tempo.</p>
-<div id="boostList" class="boosts"></div>
+<p class="muted">Gaste moedinhas para o sítio e o lago andarem mais rápido por um tempo. Chocar e Ovos valem para o lugar em que você está.</p>
+<div id="boostList" class="boosts boostlist"></div>
 </section>
 
 <section class="card" id="goalCard">
 <div class="nestrow">
-<div><h2>Metas do dia</h2><p id="goalSub" class="muted"></p></div>
+<div><h2>Metas do dia</h2><p id="goalSub" class="muted goalsub"></p></div>
 <button type="button" id="btnShop" class="btn">Loja</button>
 </div>
-<ul id="goalList" class="goals"></ul>
+<ul id="goalList" class="goals" data-h="sitio"></ul>
 </section>
 
 <section class="card" id="healthCard">
@@ -162,6 +165,100 @@
 
 </div>
 
+<div id="viewLago" hidden>
+
+<section class="scene" id="lscene" data-time="day" aria-label="O lago"></section>
+
+<section class="card" id="lkCard">
+<div class="who"><div><h1>Família do lago</h1><p id="lkSub" class="muted"></p></div><span id="lkMood" class="moodtag">—</span></div>
+<div class="stats">
+<div class="stat" data-lk="food"><span class="lab">Comida</span><div class="bar" role="progressbar" aria-label="Comida" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><span class="val">0%</span></div>
+<div class="stat" data-lk="clean"><span class="lab">Lago limpo</span><div class="bar" role="progressbar" aria-label="Lago limpo" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><span class="val">0%</span></div>
+<div class="stat" data-lk="love"><span class="lab">Carinho</span><div class="bar" role="progressbar" aria-label="Carinho" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><span class="val">0%</span></div>
+</div>
+<p id="lkNeg" class="alert" hidden></p>
+<p id="lkAppetite" class="muted hint" hidden></p>
+</section>
+
+<section class="actions" id="lkActions">
+<button type="button" class="act food" data-la="food">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c3 0 4 4 4 8s-1 8-4 8-4-4-4-8 1-8 4-8z"/><path d="M12 6v13"/></svg>Dar milho</button>
+<button type="button" class="act clean" data-la="clean">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14c2 5 6 7 9 7s7-2 9-7"/><path d="M6 14l1-4h10l1 4M9 10V6M15 10V4"/></svg>Limpar o lago</button>
+<button type="button" class="act love" data-la="love">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.400-7-10a4 4 0 0 1 7-2.600A4 4 0 0 1 19 10c0 5.600-7 10-7 10z"/></svg>Carinho</button>
+<button type="button" class="act water" data-la="swim">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 16q2.500-3 5 0t5 0 5 0 5 0"/><path d="M2 20q2.500-3 5 0t5 0 5 0 5 0"/><circle cx="12" cy="7" r="3"/></svg>Nadar juntos</button>
+</section>
+
+<section class="card" id="lkHealth">
+<div class="nestrow">
+<div><h2>Saúde do lago</h2><p id="lkHealthSub" class="muted">Todos saudáveis.</p></div>
+</div>
+<p id="lkSymp" class="alert" hidden></p>
+<div id="lkRemedies" class="boosts"></div>
+<p id="lkHealthHint" class="muted hint"></p>
+</section>
+
+<section class="card" id="lkGuard">
+<div class="nestrow">
+<div><h2>Juncal e proteção</h2><p id="lkPhase" class="muted">Anoitece em 3:30</p></div>
+<span id="lkPhasePill" class="moodtag">Dia</span>
+</div>
+<button type="button" id="btnLkHide" class="btn wide">Levar para o juncal</button>
+<p id="lkGuardHint" class="muted hint"></p>
+<p id="lkGuardStat" class="muted hint"></p>
+</section>
+
+<section class="card">
+<h2>Acelerar o tempo</h2>
+<p class="muted">Gaste moedinhas para o sítio e o lago andarem mais rápido por um tempo. Chocar e Ovos valem para o lugar em que você está.</p>
+<div id="lboostList" class="boosts boostlist"></div>
+</section>
+
+<section class="card">
+<div class="nestrow">
+<div><h2>Ninho de junco</h2><p id="lkNestTxt" class="muted">Nenhum ovo no ninho</p></div>
+<button type="button" id="btnLkCollect" class="btn">Coletar ovos</button>
+</div>
+<div class="prog"><span id="lkProgLabel" class="muted">Próximo ovo</span><div class="bar"><i id="lkProg"></i></div></div>
+<button type="button" id="btnLkHatch" class="btn wide">Chocar 1 ovo</button>
+<p class="muted hint">A pata só bota ovos quando a família está bem cuidada. Cada ovo vira um patinho ou um marrequinho (cerca de 1 minuto e meio, com 90% de chance).</p>
+</section>
+
+<section class="card">
+<h2>Filhotes</h2>
+<div id="lkKids" class="kids"></div>
+<p id="lkStat" class="muted hint"></p>
+</section>
+
+<section class="card">
+<h2>Amigos do lago</h2>
+<p class="muted hint">Sapos e capivaras vão e vêm sozinhos. Quanto mais você brinca, mais tempo ficam e mais cedo voltam. Aqui a chuva não os assusta. Brincar exige carinho acima de 30%.</p>
+<div id="lkFriends" class="friends"></div>
+</section>
+
+<section class="card">
+<div class="nestrow">
+<div><h2>Metas do dia</h2><p class="muted goalsub"></p></div>
+<button type="button" id="btnLkShop" class="btn">Loja</button>
+</div>
+<ul class="goals" data-h="lago"></ul>
+</section>
+
+<section class="card">
+<h2>Como é a vida no lago</h2>
+<p class="muted hint"><b>Inimigos:</b> de dia o jacaré, de noite a raposa. Eles aparecem o dobro das vezes dos inimigos do sítio. Toque no jacaré para espantar ou leve a família para o juncal. Na chuva ninguém ataca.</p>
+<p class="muted hint"><b>Doenças:</b> lago sujo, falta de carinho e chuva num lago sujo adoecem a família. Leia os sintomas e escolha o remédio da natureza certo. Sem tratamento, os filhotes podem morrer.</p>
+<p class="muted hint">A chuva é festa: o lago se renova e os patos ficam felizes. No verão o limo cresce mais rápido. Quem passa tempo demais sem comida ou com o lago imundo perde um filhote. Enquanto você está no lago, o sítio fica em paz (sem inimigos), mas a fome e a sede de lá continuam. Um ponto vermelho nos ícones avisa quem precisa de você.</p>
+</section>
+
+</div>
+
+<nav id="breedBar" class="breeds" aria-label="Escolher raça" hidden></nav>
+
+</div>
+
 <div id="shop" class="sheet" role="dialog" aria-modal="true" aria-labelledby="shopTitle" hidden>
 <div class="sheet-in">
 <div class="sheet-top"><button type="button" id="btnShopTop" class="btn wide primary">Voltar ao sítio</button></div>
@@ -189,6 +286,17 @@
 <button type="button" id="btnWipeYes" class="btn wide danger">Sim, apagar tudo e recomeçar</button>
 <button type="button" id="btnWipeNo" class="btn wide">Cancelar</button>
 </div>
+</div>
+</div>
+
+<div id="lakeIntro" class="sheet" role="dialog" aria-modal="true" aria-labelledby="lakeTitle" hidden>
+<div class="sheet-in lakein">
+<div id="lakeArt" class="lakeart" aria-hidden="true"></div>
+<h1 id="lakeTitle">Um lago enorme!</h1>
+<p id="lakeIntroTxt"></p>
+<p class="muted">Na barra de ícones embaixo, toque no pato para ir ao lago e na galinha para voltar ao sítio. Cada lugar tem seus cuidados, seus ovos e seus filhotes.</p>
+<button type="button" id="btnLakeGo" class="btn wide primary">Conhecer o lago</button>
+<button type="button" id="btnLakeLater" class="btn wide">Ficar no sítio por enquanto</button>
 </div>
 </div>
 
@@ -222,6 +330,8 @@
 <noscript><p style="padding:20px">Ative o JavaScript para jogar.</p></noscript>
 <script src="world.js"></script>
 <script src="economy.js"></script>
+<script src="lago.js"></script>
+<script src="lagovida.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

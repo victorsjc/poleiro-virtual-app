@@ -89,6 +89,20 @@ Obs.: nesta seção, "dia do sítio" = a duração do ritmo escolhido.
     - Mato alto suja o poleiro e atrapalha os ovos.
 16. **Proteção dos pintinhos (loja):** cerquinha de gravetos, cerca de tela, portãozinho com tranca, rede anti-gavião, espantalho, sininho, lanterna de vaga-lume e puxadinho.
 
+## Lago, patos e marrecos (versão 14)
+
+1. **Descoberta:** quando o sítio completa o 3º dia, a galinha sai para explorar e descobre um **grande lago**. Uma família de patos e marrecos mora lá: Dona Pata, Seu Marreco e dois filhotes (Nhoque e Pudim). A descoberta vale para o sítio todo e continua quando chega uma nova galinha.
+2. **Painel de raças:** depois da descoberta aparece uma barra de ícones fixa embaixo da tela. Toque na **galinha** para ir ao sítio e no **pato** para ir ao lago. Um ponto vermelho no ícone avisa que aquela raça precisa de você; um ponto amarelo avisa que há ovos para coletar.
+3. **Habitat do lago:** cenário próprio (lago, doca, ilha do ninho, vitórias-régias, algas), com dia e noite, estações e clima iguais aos do sítio.
+4. **Cuidados:** Dar milho, Limpar o lago, Carinho e Nadar juntos. A comida dura 3 dias, o lago limpo 1,5 dia e o carinho 1 dia (no ritmo Dia real). Cada filhote come mais 20%.
+5. **Ovos e filhotes:** a pata bota quando a família está bem, você coleta e choca no ninho de junco. Cada ovo vira um patinho (amarelo) ou um marrequinho (marrom listrado), com 90% de chance de vingar.
+6. **Descuido:** com comida ou lago abaixo de 20% por meio dia, um filhote vai nadar para outro lago. Os pais nunca vão embora.
+7. **Chuva é festa:** no lago a chuva renova a água e deixa todos felizes. No verão o limo cresce mais rápido; no inverno a comida acaba mais rápido. À noite todos dormem na ilha.
+8. **Enquanto você está no lago**, o sítio fica sem inimigos (gavião e lagarto só aparecem quando você está lá), mas a fome e a sede das galinhas continuam.
+9. **Moedinhas:** metas do dia do lago, 8 conquistas novas, mesada com os filhotes de pato e aceleração do tempo. **Chocar 10x** e **Ovos 10x** valem para o lugar em que você está; **Tempo 2x** vale para os dois.
+
+Para o jogo ganhar uma terceira raça, basta incluí-la em `BREEDS` no `lago.js` (o painel de ícones se monta sozinho).
+
 ## Publicar
 
 Os arquivos são estáticos. O `index.html` precisa ficar na raiz.
@@ -122,6 +136,7 @@ Depois de publicado (HTTPS), abra o link no navegador e use "Adicionar à tela i
 
 ## Ajustes rápidos
 
+- `lago.js`: `LAKE_DAY` (dia em que o lago aparece), `LK_DECAY` (velocidade da fome, da sujeira e do carinho dos patos), `LK_LAY_SECS`, `LK_INC_SECS`, `LK_HATCH_ODDS`, `LK_NEG_STEP`, `LK_MAX_KIDS`, `BREEDS`.
 - `economy.js`: `PRICE_SCALE` (preços da loja), `UPGRADES` (melhorias), `GOALS` (metas do dia).
 - `game.js`: `PACES` (ritmos do dia e quanto dura cada um).
 - `world.js`: `RAIN_DUR` (duração das chuvas), `CHICK_APPETITE` (quanto cada pintinho consome), `SEASON_DAYS`, `AWAY_TIME`, estágios da galinha e da árvore, chance de clima por estação.
@@ -132,3 +147,13 @@ Depois de publicado (HTTPS), abra o link no navegador e use "Adicionar à tela i
 - `LAY_SECS`: segundos de bom cuidado para cada ovo.
 - `INCUBATE_SECS`: tempo para chocar.
 - `FRIENDS`: bichos, condições de aparição e bônus.
+
+## Vida selvagem do lago (versão 15)
+
+Tudo em `lagovida.js`.
+
+- **Inimigos do lago** (só atacam enquanto você está no lago, e nunca na chuva): de dia o **jacaré** (aparece, avisa com "!", toque nele para espantar) e de noite a **raposa** (duas visitas por noite). Aparecem **o dobro** das vezes dos inimigos do sítio (`LK_ENEMY_X = 2`). Proteção: botão **Levar para o juncal** (solta sozinho ao amanhecer). Os pais nunca são levados.
+- **Doenças** (checadas todo amanhecer): *Barriga de alga* (lago sujo) → **Hortelã-do-brejo**; *Piolho de pena* (pouco carinho) → **Banho de barro**; *Mofo no peito* (chuva num lago sujo) → **Vapor de eucalipto**. Remédio errado tira carinho (espera 5 s). Sem tratamento os patos ficam fracos e filhotes podem morrer. Doentes não botam ovos.
+- **Amigos do brejo**: **Seu Sapão** (aparece com lago ≥ 60% limpo; o lago suja 25% mais devagar e ele avisa do jacaré com mais antecedência) e **Dona Capi** (aparece com 2 filhotes; carinho cai 30% mais devagar e o jacaré desiste mais vezes). Seguem as mesmas regras de amizade dos amigos do sítio.
+- Novas metas do dia e 7 conquistas.
+- Ajustes rápidos no topo do `lagovida.js`: `LK_ENEMY_X`, `LK_GATOR_WAIT`, `LK_FOX_PER_NIGHT`, `LK_GATOR_FAIL`, `LK_FOX_FAIL`.
