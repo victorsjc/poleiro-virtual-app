@@ -981,6 +981,7 @@ function buildUI() {
   $('#btnCoins').addEventListener('click', openShop);
   $('#btnShop').addEventListener('click', openShop);
   $('#btnShopClose').addEventListener('click', closeShop);
+  $('#btnShopTop').addEventListener('click', closeShop);
   $('#btnMenu').addEventListener('click', openMenu);
   $('#btnMenuClose').addEventListener('click', closeMenu);
   $('#menuShop').addEventListener('click', () => { closeMenu(); openShop(); });

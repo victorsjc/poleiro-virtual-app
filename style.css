@@ -268,3 +268,5 @@ button.pill{cursor:pointer}
 .boost:disabled{opacity:.6;cursor:default}
 .boost.on{opacity:1;border-color:#E3B94A;background:#FFF6DA}
 @media (prefers-reduced-motion:reduce){.scene.fast .boostchip{animation:none}}
+
+.sheet-top{position:sticky;top:0;z-index:2;margin:-6px -14px 0;padding:8px 14px;background:var(--bg)}
