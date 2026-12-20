@@ -37,7 +37,7 @@ button:disabled{cursor:not-allowed}
 .tail{transform-box:fill-box;transform-origin:0% 100%;animation:wag .6s ease-in-out infinite alternate}
 @keyframes wag{to{transform:rotate(16deg)}}
 
-.friend{opacity:0;pointer-events:none;transition:opacity .6s,transform .6s;transform:translate(-30%,-100%)}
+.friend{opacity:0;pointer-events:none;transition:opacity .6s,transform .6s,left 3s ease-in-out,top 3s ease-in-out;transform:translate(-30%,-100%)}
 .friend.here{opacity:1;pointer-events:auto;transform:translate(-50%,-100%)}
 .friend.visiting::after{content:"!";position:absolute;right:6%;top:-6%;width:22px;height:22px;border-radius:11px;background:var(--yolk);color:var(--ink);font-weight:800;font-size:14px;line-height:22px;text-align:center;animation:pulse 1s infinite}
 @keyframes pulse{50%{transform:scale(1.2)}}
@@ -119,7 +119,26 @@ button:disabled{cursor:not-allowed}
 .field{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:14px}
 .field input{height:48px;padding:0 14px;border-radius:14px;border:1px solid var(--line);font:inherit;font-weight:400;font-size:16px;background:#fff;color:var(--ink)}
 
+/* poleiro, noite e inimigos */
+.sun,.moon{transition:opacity 1s}
+.moon{opacity:0}
+.scene[data-time=night] .sun{opacity:0}
+.scene[data-time=night] .moon{opacity:1}
+.moodtag.night{background:#DDE8F3;color:#1F3A57}
+.chick{transition:left 3s ease-in-out,top 3s ease-in-out,opacity .4s,transform .4s}
+.chick.inside{opacity:0;pointer-events:none}
+.chick.gone{opacity:0;transform:translate(-50%,-150%);pointer-events:none}
+.hawk,.lizard{opacity:0;pointer-events:none;transition:opacity .3s,left 3s linear,top 3s linear}
+.hawk.on{opacity:1;pointer-events:auto;filter:drop-shadow(0 6px 4px rgba(0,0,0,.25))}
+.lizard.on{opacity:1}
+.hawk.on::after{content:"!";position:absolute;right:0;top:-10%;width:22px;height:22px;border-radius:11px;background:var(--red);color:#fff;font-weight:800;font-size:14px;line-height:22px;text-align:center;animation:pulse 1s infinite}
+.lizard .bob{animation:crawl .5s ease-in-out infinite}
+@keyframes crawl{50%{transform:translateY(-6%) rotate(-1.5deg)}}
+.btn.urgent{background:#F8DCD6;border-color:var(--red);animation:urgent 1s infinite}
+@keyframes urgent{50%{box-shadow:0 0 0 4px rgba(194,58,48,.25)}}
+
 @media (prefers-reduced-motion:reduce){
+.btn.urgent,.lizard .bob{animation:none}
 .bob,.tail,.eye,.friend.visiting::after{animation:none}
 .ent{transition-duration:.01s}
 }

@@ -7,9 +7,19 @@ O progresso fica salvo no navegador (`localStorage`).
 
 1. Escolha e batize sua galinha.
 2. Mantenha **comida, água, carinho e ninho limpo** altos. Se ela estiver bem, bota um ovo de tempos em tempos.
-3. **Colete** os ovos no ninho e **choque** um deles para nascer um pintinho (cerca de 1 minuto).
-4. Quando um bicho aparecer no sítio (Caramelo, Mingau, Mimosa), toque nele para brincar. Cada amigo dá um bônus.
-5. Você pode fechar o jogo: ela nunca passa mal de verdade enquanto você está fora, e pode ter ovo novo quando voltar.
+3. **Colete** os ovos no ninho e **choque** um deles para nascer um pintinho (cerca de 1 minuto). Sem um galo, só metade dos ovos é fértil.
+4. Quando um bicho aparecer no sítio, toque nele para brincar. Cada amigo dá um bônus:
+   - Caramelo (cachorro): o carinho dura mais.
+   - Seu Galdino (galo): todo ovo choca e o choco é mais rápido.
+   - Mingau (gato): a comida dura mais.
+   - Mimosa (vaca): os ovos saem mais rápido.
+   - Pampa (cavalo): a água dura mais.
+   - Torresmo (porco): o ninho suja mais devagar.
+5. **Dia e noite:** o sítio tem um dia de 6 minutos (dia, entardecer, noite, amanhecer).
+   - De dia o **gavião** ronda. Toque nele para espantar, ou recolha os pintinhos no poleiro. O Caramelo espanta metade deles sozinho.
+   - Ao entardecer, **leve os pintinhos para o poleiro**. De noite o **lagarto** aparece e leva pelo menos 1 pintinho de quem ficou do lado de fora.
+   - O poleiro é aberto sozinho ao amanhecer.
+6. Você pode fechar o jogo: ela nunca passa mal de verdade enquanto você está fora, e pode ter ovo novo quando voltar.
 
 ## Publicar
 

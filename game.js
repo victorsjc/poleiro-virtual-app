@@ -22,6 +22,12 @@ const LAY_SECS = 70;       // tempo de cuidado bom para um ovo
 const INCUBATE_SECS = 60;  // tempo para chocar
 const NEST_MAX = 3;
 const MAX_CHICKS = 8;
+
+// ciclo do dia (em segundos de jogo): dia, entardecer, noite, amanhecer
+const DAY_LEN = 360;
+const phaseOf = (c) => (c < 210 ? 'day' : c < 240 ? 'dusk' : c < 330 ? 'night' : 'dawn');
+const PHASE_NAME = { day: 'Dia', dusk: 'Entardecer', night: 'Noite', dawn: 'Amanhecer' };
+const PHASE_END = { day: 210, dusk: 240, night: 330, dawn: 360 };
 const CHICK_NAMES = ['Fubá', 'Canjica', 'Paçoca', 'Cocada', 'Brigadeiro', 'Pamonha', 'Tapioca', 'Quindim'];
 
 const HENS = [
@@ -40,17 +46,33 @@ const dogSvg = '<svg viewBox="0 0 150 100" aria-hidden="true"><path class="tail"
 const catSvg = '<svg viewBox="0 0 100 110" aria-hidden="true"><path class="tail" d="M70 96q28 2 22-28" fill="none" stroke="#9AA5B1" stroke-width="9" stroke-linecap="round"/><ellipse cx="50" cy="78" rx="26" ry="28" fill="#9AA5B1"/><circle cx="50" cy="36" r="20" fill="#9AA5B1"/><path d="M33 26L34 6l14 11zM67 26L66 6 52 17z" fill="#9AA5B1"/><path d="M36 22l.5-9 7 6zM64 22l-.5-9-7 6z" fill="#F0B7B0"/><ellipse cx="42" cy="36" rx="3" ry="4" fill="#1F2A1E"/><ellipse cx="58" cy="36" rx="3" ry="4" fill="#1F2A1E"/><path d="M47 44h6l-3 3z" fill="#E58C84"/><path d="M30 42h-12M30 46l-11 4M70 42h12M70 46l11 4" stroke="#fff" stroke-width="1.4"/><path d="M40 98v8M60 98v8" stroke="#9AA5B1" stroke-width="9" stroke-linecap="round"/></svg>';
 const cowSvg = '<svg viewBox="0 0 170 120" aria-hidden="true"><path class="tail" d="M138 44q14 10 8 34" fill="none" stroke="#2B2F33" stroke-width="5" stroke-linecap="round"/><rect x="50" y="34" width="92" height="52" rx="22" fill="#fff" stroke="#C9D2C2" stroke-width="2"/><ellipse cx="90" cy="52" rx="12" ry="9" fill="#2B2F33"/><ellipse cx="122" cy="72" rx="10" ry="8" fill="#2B2F33"/><path d="M62 84v26M78 84v26M114 84v26M130 84v26" stroke="#fff" stroke-width="12" stroke-linecap="round"/><path d="M62 104v6M78 104v6M114 104v6M130 104v6" stroke="#2B2F33" stroke-width="12" stroke-linecap="round"/><rect x="14" y="38" width="46" height="42" rx="18" fill="#fff" stroke="#C9D2C2" stroke-width="2"/><ellipse cx="26" cy="68" rx="15" ry="11" fill="#F0B7B0"/><circle cx="21" cy="68" r="2.4" fill="#1F2A1E"/><circle cx="31" cy="68" r="2.4" fill="#1F2A1E"/><circle cx="34" cy="50" r="2.8" fill="#1F2A1E"/><path d="M24 40l-6-12M48 40l6-12" stroke="#E8D9A8" stroke-width="5" stroke-linecap="round"/><ellipse cx="58" cy="46" rx="9" ry="5" fill="#2B2F33"/></svg>';
 
+const roosterSvg = '<svg viewBox="0 0 130 130" aria-hidden="true"><path d="M92 76q6-40 32-54-1 24-12 44z" fill="#1F6F5B"/><path d="M90 80q14-34 34-34-8 20-24 44z" fill="#C23A30"/><path d="M88 82q22-22 38-14-14 22-34 28z" fill="#2F5D8A"/><ellipse cx="62" cy="84" rx="38" ry="30" fill="#C8641E"/><path d="M42 66q-8-18 2-34l14 8q-4 18 4 36z" fill="#D9772B"/><circle cx="36" cy="40" r="17" fill="#D9772B"/><path d="M26 26q0-14 9-8 3-10 10-2 7-4 7 8-1 6-12 7z" fill="#C23A30"/><path d="M19 42l-14 6 14 5z" fill="#F2B01E"/><ellipse cx="25" cy="58" rx="4" ry="8" fill="#C23A30"/><g class="eye"><circle cx="30" cy="38" r="3" fill="#1F2A1E"/></g><path d="M48 78q18-6 28 8-16 14-30 0z" fill="#8A3F12"/><path d="M56 112v14M74 112v14" stroke="#E0A020" stroke-width="4" stroke-linecap="round"/></svg>';
+const horseSvg = '<svg viewBox="0 0 190 150" aria-hidden="true"><path class="tail" d="M156 58q26 6 20 48-8-26-24-30z" fill="#3B2412"/><rect x="60" y="48" width="104" height="50" rx="24" fill="#8B5A2B"/><path d="M66 100v38M84 100v38M140 100v38M156 100v38" stroke="#8B5A2B" stroke-width="12" stroke-linecap="round"/><path d="M66 130v8M84 130v8M140 130v8M156 130v8" stroke="#2B1A0D" stroke-width="12" stroke-linecap="round"/><path d="M62 62L48 22l24-6 22 34z" fill="#8B5A2B"/><rect x="14" y="24" width="50" height="22" rx="11" fill="#8B5A2B" transform="rotate(-35 39 35)"/><path d="M54 18q4-12 14-8-2 8-6 12z" fill="#8B5A2B"/><path d="M70 16q10 10 12 34l-8-2q-2-16-10-26z" fill="#3B2412"/><circle cx="50" cy="26" r="2.6" fill="#1F2A1E"/><ellipse cx="17" cy="48" rx="2.4" ry="1.8" fill="#2B1A0D"/></svg>';
+const pigSvg = '<svg viewBox="0 0 130 100" aria-hidden="true"><path class="tail" d="M112 46q14-6 10 6-4 8-12 2" fill="none" stroke="#EE9A98" stroke-width="5" stroke-linecap="round"/><ellipse cx="70" cy="56" rx="44" ry="28" fill="#F5B8B4"/><path d="M52 78v14M76 78v14M96 76v14M32 76v14" stroke="#F5B8B4" stroke-width="12" stroke-linecap="round"/><path d="M52 88v4M76 88v4M96 86v4M32 86v4" stroke="#B9645F" stroke-width="12" stroke-linecap="round"/><circle cx="30" cy="50" r="22" fill="#F5B8B4"/><path d="M34 32q18-6 20 12-12 2-20-4z" fill="#E88F8B"/><ellipse cx="14" cy="56" rx="11" ry="9" fill="#EE9A98"/><circle cx="11" cy="55" r="2" fill="#7A2B27"/><circle cx="18" cy="55" r="2" fill="#7A2B27"/><circle cx="26" cy="44" r="2.8" fill="#1F2A1E"/></svg>';
+
+const hawkSvg = '<svg viewBox="0 0 170 90" aria-hidden="true"><path d="M70 48Q38 14 4 26Q40 32 68 56z" fill="#5A3B1F"/><path d="M96 48Q128 12 166 22Q128 32 98 56z" fill="#5A3B1F"/><path d="M96 46l30-6-2 16-28-2z" fill="#6B4A2B"/><ellipse cx="82" cy="52" rx="26" ry="11" fill="#7A5632"/><ellipse cx="80" cy="56" rx="17" ry="6" fill="#E9D8B4"/><circle cx="56" cy="46" r="9" fill="#8A6438"/><path d="M48 46l-12 5 12 3z" fill="#F2B01E"/><circle cx="53" cy="44" r="2.2" fill="#1F2A1E"/></svg>';
+const lizardSvg = '<svg viewBox="0 0 170 60" aria-hidden="true"><path d="M126 34q24 0 38 12" fill="none" stroke="#5E7D3A" stroke-width="8" stroke-linecap="round"/><ellipse cx="84" cy="34" rx="46" ry="13" fill="#6B8E3F"/><ellipse cx="30" cy="32" rx="18" ry="10" fill="#7A9B4A"/><path d="M52 40l-6 14M66 42l-4 12M104 42l6 12M120 40l8 12" stroke="#5E7D3A" stroke-width="6" stroke-linecap="round"/><circle cx="24" cy="28" r="2.4" fill="#1F2A1E"/><path d="M12 34l-9-1M12 34l-9 4" stroke="#C23A30" stroke-width="1.6" stroke-linecap="round"/><circle cx="70" cy="30" r="3" fill="#4C6A2B"/><circle cx="90" cy="36" r="3.4" fill="#4C6A2B"/><circle cx="108" cy="31" r="2.6" fill="#4C6A2B"/></svg>';
+
 /* ---------- amigos e conquistas ---------- */
 const FRIENDS = [
   { id: 'dog', name: 'Caramelo', kind: 'Cachorro', svg: dogSvg, w: 26, x: 85, y: 89,
     ok: (s) => s.laid >= 1, hint: 'Aparece depois do 1º ovo',
-    perk: 'Vigia o galinheiro: o carinho dura mais.' },
-  { id: 'cat', name: 'Mingau', kind: 'Gato', svg: catSvg, w: 15, x: 90, y: 58,
+    perk: 'Vigia o galinheiro: o carinho dura mais e ele espanta metade dos gaviões.' },
+  { id: 'rooster', name: 'Seu Galdino', kind: 'Galo', svg: roosterSvg, w: 22, x: 58, y: 82, roam: [30, 80],
+    ok: (s) => s.laid >= 2, hint: 'Aparece depois do 2º ovo',
+    perk: 'Todo ovo choca mais rápido e ele avisa quando o gavião chega.' },
+  { id: 'cat', name: 'Mingau', kind: 'Gato', svg: catSvg, w: 13, x: 23, y: 31,
     ok: (s) => s.laid >= 3, hint: 'Aparece depois do 3º ovo',
     perk: 'Caça ratos: a comida dura mais.' },
-  { id: 'cow', name: 'Mimosa', kind: 'Vaca', svg: cowSvg, w: 32, x: 76, y: 66,
+  { id: 'cow', name: 'Mimosa', kind: 'Vaca', svg: cowSvg, w: 32, x: 83, y: 66,
     ok: (s) => s.hatched >= 1, hint: 'Aparece depois do 1º pintinho',
-    perk: 'Pasto fresco: os ovos saem mais rápido.' }
+    perk: 'Pasto fresco: os ovos saem mais rápido.' },
+  { id: 'horse', name: 'Pampa', kind: 'Cavalo', svg: horseSvg, w: 30, x: 47, y: 61,
+    ok: (s) => s.hatched >= 2, hint: 'Aparece depois do 2º pintinho',
+    perk: 'Bebedouro sempre cheio: a água dura mais.' },
+  { id: 'pig', name: 'Torresmo', kind: 'Porco', svg: pigSvg, w: 17, x: 13, y: 77,
+    ok: (s) => Object.values(s.fr).filter((x) => x.f).length >= 2, hint: 'Aparece quando você tiver 2 amigos',
+    perk: 'Fuça o terreiro: o ninho suja mais devagar.' }
 ];
 const ACH = [
   ['egg1', 'Primeiro ovo', (s) => s.laid >= 1],
@@ -59,7 +81,13 @@ const ACH = [
   ['chick3', '3 pintinhos', (s) => s.hatched >= 3],
   ['dog', 'Amiga do Caramelo', (s) => s.fr.dog.f],
   ['cat', 'Amiga do Mingau', (s) => s.fr.cat.f],
-  ['cow', 'Amiga da Mimosa', (s) => s.fr.cow.f]
+  ['cow', 'Amiga da Mimosa', (s) => s.fr.cow.f],
+  ['rooster', 'Amiga do Seu Galdino', (s) => s.fr.rooster.f],
+  ['horse', 'Amiga do Pampa', (s) => s.fr.horse.f],
+  ['pig', 'Amiga do Torresmo', (s) => s.fr.pig.f],
+  ['all', 'Sítio completo', (s) => FRIENDS.every((f) => s.fr[f.id].f)],
+  ['night1', 'Primeira noite segura', (s) => s.nights >= 1],
+  ['guard', 'Guardiã do sítio', (s) => s.scared >= 3]
 ];
 
 /* ---------- estado e persistência ---------- */
@@ -74,8 +102,12 @@ const fresh = (hen, name) => ({
   stats: { food: 80, water: 80, love: 70, clean: 90 },
   lay: 0, nest: 0, eggs: 0, laid: 0, hatched: 0,
   inc: null, chicks: [],
-  fr: { dog: { p: 0, f: false, v: 0 }, cat: { p: 0, f: false, v: 0 }, cow: { p: 0, f: false, v: 0 } },
-  ach: {}, last: Date.now()
+  fr: {
+    dog: { p: 0, f: false, v: 0 }, rooster: { p: 0, f: false, v: 0 }, cat: { p: 0, f: false, v: 0 },
+    cow: { p: 0, f: false, v: 0 }, horse: { p: 0, f: false, v: 0 }, pig: { p: 0, f: false, v: 0 }
+  },
+  ach: {}, last: Date.now(),
+  clock: 0, inside: false, lost: 0, scared: 0, nights: 0
 });
 
 function load() {
@@ -84,7 +116,12 @@ function load() {
     if (!raw) return null;
     const o = JSON.parse(raw);
     if (!o || o.v !== 1 || !HENS.some((h) => h.id === o.hen)) return null;
-    return Object.assign(fresh(o.hen, o.name), o);
+    const defs = fresh(o.hen, o.name);
+    const merged = Object.assign({}, defs, o);
+    // jogos salvos em versões antigas ganham os bichos novos
+    merged.fr = Object.assign({}, defs.fr, o.fr || {});
+    merged.stats = Object.assign({}, defs.stats, o.stats || {});
+    return merged;
   } catch (e) { return null; }
 }
 function save() {
@@ -96,15 +133,28 @@ const hasPerk = (id) => s.fr[id].f;
 const avg = () => KEYS.reduce((a, k) => a + s.stats[k], 0) / KEYS.length;
 const isGood = () => KEYS.every((k) => s.stats[k] >= 30) && avg() >= 55;
 const layNeed = () => (hasPerk('cow') ? LAY_SECS * 0.8 : LAY_SECS);
+const incSecs = () => (hasPerk('rooster') ? INCUBATE_SECS * 0.67 : INCUBATE_SECS);
 const visiting = (id) => s.fr[id].v > Date.now() && !s.fr[id].f;
 const here = (id) => s.fr[id].f || s.fr[id].v > Date.now();
 
 function advance(dt) {
-  const out = { away: dt > 20, eggs: 0, hatched: 0 };
+  const out = { away: dt > 20, eggs: 0, hatched: 0, failed: 0 };
   if (!(dt > 0)) return out;
   const eff = Math.min(dt, 1200);
   const wasGood = isGood();
-  const mult = { food: hasPerk('cat') ? 0.6 : 1, love: hasPerk('dog') ? 0.6 : 1 };
+
+  // relógio do dia: longe do jogo, volta sempre de manhã e sem invasores
+  const oldPhase = phaseOf(s.clock);
+  if (out.away) { s.clock = rnd(10, 120); cancelEvents(); }
+  else s.clock = (s.clock + dt) % DAY_LEN;
+  const newPhase = phaseOf(s.clock);
+  if (!out.away && newPhase !== oldPhase) onPhase(newPhase);
+  const mult = {
+    food: hasPerk('cat') ? 0.6 : 1,
+    water: hasPerk('horse') ? 0.6 : 1,
+    love: hasPerk('dog') ? 0.6 : 1,
+    clean: hasPerk('pig') ? 0.6 : 1
+  };
 
   for (const k of KEYS) {
     const floor = out.away ? 15 : 0; // longe do jogo ela nunca passa muito mal
@@ -113,8 +163,8 @@ function advance(dt) {
   }
 
   if (s.inc !== null) {
-    s.inc += dt * 100 / INCUBATE_SECS;
-    if (s.inc >= 100) { hatch(); out.hatched++; }
+    s.inc += dt * 100 / incSecs();
+    if (s.inc >= 100) { if (hatch()) out.hatched++; else out.failed++; }
   } else if (wasGood) {
     s.lay += out.away ? eff * 0.5 : dt;
     const need = layNeed();
@@ -146,13 +196,20 @@ function advance(dt) {
 
 function hatch() {
   s.inc = null;
+  // sem galo, só metade dos ovos é fértil
+  if (!hasPerk('rooster') && Math.random() < 0.5) {
+    toast('Esse ovo não era fértil. Um galo ajudaria!', 3500);
+    return false;
+  }
   if (s.chicks.length < MAX_CHICKS) {
     const name = CHICK_NAMES.find((n) => !s.chicks.includes(n)) || 'Piu';
     s.chicks.push(name);
     s.hatched++;
     toast(`Nasceu o pintinho ${name}!`);
     syncChicks();
+    return true;
   }
+  return false;
 }
 
 function checkAch() {
@@ -289,7 +346,7 @@ function buildScene() {
   // amigos
   ui.friendEls = {};
   for (const f of FRIENDS) {
-    const el = mk('button', 'ent friend', `<span class="fl"><span class="bob">${f.svg}</span></span>`);
+    const el = mk('button', 'ent friend', `<span class="bubble"></span><span class="fl"><span class="bob">${f.svg}</span></span>`);
     el.style.setProperty('--w', f.w);
     el.setAttribute('aria-label', `Brincar com ${f.name}`);
     place(el, f.x, f.y);
@@ -308,6 +365,22 @@ function buildScene() {
   place(hen, ui.hp.x, ui.hp.y);
   hen.addEventListener('click', () => act('love'));
   ents.appendChild(hen);
+
+  // inimigos (escondidos até aparecerem)
+  const hawk = mk('button', 'ent hawk', `<span class="fl"><span class="bob">${hawkSvg}</span></span>`);
+  hawk.style.setProperty('--w', 24);
+  hawk.setAttribute('aria-label', 'Espantar o gavião');
+  place(hawk, 108, 8);
+  hawk.addEventListener('click', () => {
+    if (hawk.dataset.state === 'circle') fleeHawk('Você espantou o gavião!', true);
+  });
+  ents.appendChild(hawk);
+  ui.hawk = hawk;
+  const liz = mk('div', 'ent lizard', `<span class="fl"><span class="bob">${lizardSvg}</span></span>`);
+  liz.style.setProperty('--w', 26);
+  place(liz, 108, 88);
+  ents.appendChild(liz);
+  ui.lizard = liz;
 
   // pintinhos
   ui.chickEls = [];
@@ -331,7 +404,8 @@ function syncChicks() {
       t = setTimeout(() => b.classList.remove('on'), 1800);
       buzz();
     });
-    place(c, clamp(ui.hp.x + rnd(-8, 8), 10, 90), clamp(ui.hp.y + rnd(1, 5), 72, 93));
+    if (s.inside) { place(c, 15, 58); c.classList.add('inside'); }
+    else place(c, clamp(ui.hp.x + rnd(-8, 8), 10, 90), clamp(ui.hp.y + rnd(1, 5), 72, 93));
     ui.ents.appendChild(c);
     ui.chickEls.push(c);
   }
@@ -342,20 +416,202 @@ function wander() {
   if (s.inc !== null) {
     ui.hp = { x: 21, y: 87 };
     place(ui.hen, ui.hp.x, ui.hp.y);
+  } else if (s.inside && phaseOf(s.clock) === 'night') {
+    ui.hp = { x: 25, y: 63 }; // de guarda na porta do poleiro
+    place(ui.hen, ui.hp.x, ui.hp.y);
   } else {
     ui.hp = { x: rnd(38, 74), y: rnd(73, 88) };
     place(ui.hen, ui.hp.x, ui.hp.y);
   }
-  for (const c of ui.chickEls) {
+  if (!s.inside) for (const c of ui.chickEls) {
     setTimeout(() => {
       place(c, clamp(ui.hp.x + rnd(-13, 13), 10, 92), clamp(ui.hp.y + rnd(1, 6), 72, 94));
     }, rnd(0, 900));
   }
+  // bichos que passeiam pelo terreiro (o galo)
+  for (const f of FRIENDS) {
+    if (f.roam && here(f.id)) place(ui.friendEls[f.id], rnd(f.roam[0], f.roam[1]), rnd(73, 88));
+  }
 }
 
-function setTime() {
-  const h = new Date().getHours();
-  $('#scene').dataset.time = (h >= 6 && h < 17) ? 'day' : ((h === 5 || (h >= 17 && h < 19)) ? 'dusk' : 'night');
+function friendSay(id, msg) {
+  const el = ui.friendEls && ui.friendEls[id];
+  if (!el) return;
+  const b = $('.bubble', el);
+  b.textContent = msg;
+  b.classList.add('on');
+  setTimeout(() => b.classList.remove('on'), 2200);
+}
+
+/* ---------- poleiro, gavião e lagarto ---------- */
+const ev = { busy: false, hawkIn: rnd(60, 110), lizardIn: null, timers: [] };
+const later = (fn, ms) => { const id = setTimeout(fn, ms); ev.timers.push(id); return id; };
+
+function glide(el, x, y, secs, ease, z) {
+  el.style.transition = `left ${secs}s ${ease || 'linear'}, top ${secs}s ${ease || 'linear'}, opacity .3s`;
+  place(el, x, y);
+  if (z) el.style.zIndex = z;
+}
+function teleport(el, x, y) {
+  el.style.transition = 'none';
+  place(el, x, y);
+  void el.offsetWidth;
+  el.style.transition = '';
+}
+
+function cancelEvents() {
+  ev.timers.forEach(clearTimeout);
+  ev.timers = [];
+  ev.busy = false;
+  ev.lizardIn = null;
+  ev.hawkIn = rnd(60, 110);
+  if (ui.hawk) { ui.hawk.classList.remove('on'); ui.hawk.dataset.state = 'gone'; }
+  if (ui.lizard) ui.lizard.classList.remove('on');
+}
+
+function onPhase(p) {
+  const n = s.chicks.length;
+  if (p === 'dusk' && n && !s.inside) {
+    toast('Está anoitecendo! Leve os pintinhos para o poleiro.', 4000);
+    say('Vem, pintinhos!');
+  }
+  if (p === 'night') {
+    ev.lizardIn = n ? 14 : null;
+    if (n && !s.inside) toast('Anoiteceu! O lagarto vem aí. Recolha os pintinhos!', 4000);
+  }
+  if (p === 'dawn' && s.inside && n) {
+    toast('Amanheceu! A galinha soltou os pintinhos.');
+    release();
+  }
+}
+
+function threatTick(dt) {
+  if (ev.busy) return;
+  const p = phaseOf(s.clock);
+  if (p === 'night' && ev.lizardIn !== null) {
+    ev.lizardIn -= dt;
+    if (ev.lizardIn <= 0) { ev.lizardIn = null; if (s.chicks.length) runLizard(); }
+    return;
+  }
+  if (p === 'day') {
+    ev.hawkIn -= dt;
+    if (ev.hawkIn <= 0) {
+      ev.hawkIn = rnd(70, 130);
+      if (s.chicks.length && !s.inside) runHawk();
+    }
+  }
+}
+
+function gather() {
+  if (!s.chicks.length || s.inside) return;
+  s.inside = true;
+  say('Venham, pintinhos!');
+  toast('A galinha está levando os pintinhos para o poleiro.');
+  ui.hp = { x: 25, y: 63 };
+  place(ui.hen, ui.hp.x, ui.hp.y);
+  ui.chickEls.forEach((c, i) => {
+    setTimeout(() => place(c, 15 + rnd(-2, 3), 58 + rnd(0, 2)), i * 120);
+    setTimeout(() => { if (s.inside) c.classList.add('inside'); }, 3600 + i * 120);
+  });
+  buzz(); render(); save();
+}
+
+function release() {
+  if (!s.inside) return;
+  s.inside = false;
+  ui.chickEls.forEach((c) => c.classList.remove('inside'));
+  say('Podem brincar!');
+  wander();
+  render(); save();
+}
+
+function coopToggle() { if (s.inside) release(); else gather(); }
+
+function removeChick(idx) {
+  const el = ui.chickEls[idx];
+  s.chicks.splice(idx, 1);
+  ui.chickEls.splice(idx, 1);
+  if (el) { el.classList.add('gone'); setTimeout(() => el.remove(), 500); }
+}
+
+function loseChicks(k, who) {
+  const n = Math.min(k, s.chicks.length);
+  const names = [];
+  for (let i = 0; i < n; i++) {
+    const idx = Math.floor(Math.random() * s.chicks.length);
+    names.push(s.chicks[idx]);
+    removeChick(idx);
+  }
+  if (!n) return;
+  s.lost += n;
+  toast(`${who} ${names.join(', ')}. Recolha os pintinhos a tempo!`, 4500);
+  say('Meus pintinhos!', 3500);
+  buzz(); render(); save();
+}
+
+function runHawk() {
+  ev.busy = true;
+  const h = ui.hawk;
+  teleport(h, 108, 8);
+  h.classList.add('on');
+  h.dataset.state = 'circle';
+  glide(h, 70, 16, 3, 'ease-in-out', 1500);
+  say('Cuidado, gavião!');
+  toast('Gavião à vista! Toque nele para espantar ou recolha os pintinhos.', 4000);
+  if (hasPerk('rooster')) friendSay('rooster', 'Cocoricóóó! Gavião!');
+  later(() => glide(h, 40, 22, 3, 'ease-in-out', 1500), 3000);
+  if (hasPerk('dog') && Math.random() < 0.5) {
+    later(() => {
+      if (h.dataset.state === 'circle') { friendSay('dog', 'Au au!'); fleeHawk('O Caramelo espantou o gavião!'); }
+    }, 4500);
+  }
+  later(diveHawk, 7000);
+}
+
+function fleeHawk(msg, byPlayer) {
+  const h = ui.hawk;
+  h.dataset.state = 'gone';
+  glide(h, 112, -6, 1.4, 'ease-in', 1500);
+  if (byPlayer) { s.scared++; checkAch(); render(); save(); }
+  if (msg) toast(msg);
+  later(() => { h.classList.remove('on'); ev.busy = false; }, 1500);
+}
+
+function diveHawk() {
+  const h = ui.hawk;
+  if (h.dataset.state !== 'circle') return;
+  if (s.inside || !s.chicks.length) { fleeHawk('O gavião desistiu: os pintinhos estão no poleiro.'); return; }
+  h.dataset.state = 'dive';
+  const tgt = ui.chickEls[Math.floor(Math.random() * ui.chickEls.length)];
+  glide(h, tgt._x, parseFloat(tgt.style.top) - 2, 1, 'ease-in', 1500);
+  later(() => {
+    if (s.inside) { fleeHawk('O gavião errou: os pintinhos entraram a tempo!'); return; }
+    loseChicks(1, 'O gavião levou');
+    fleeHawk('');
+  }, 1100);
+}
+
+function runLizard() {
+  ev.busy = true;
+  const z = ui.lizard;
+  const ty = clamp(ui.hp.y + 3, 74, 92);
+  teleport(z, 108, ty);
+  z.classList.add('on');
+  toast('Um lagarto está rondando o sítio!', 3000);
+  glide(z, clamp(ui.hp.x + 6, 20, 80), ty, 11, 'linear');
+  later(() => {
+    if (s.inside || !s.chicks.length) {
+      s.nights++;
+      checkAch();
+      toast('O lagarto foi embora: os pintinhos dormiram seguros!', 4000);
+      say('Dormem seguros.');
+    } else {
+      loseChicks(Math.max(1, Math.round(s.chicks.length * 0.3)), 'O lagarto levou');
+    }
+    glide(z, 110, ty, 3, 'ease-in');
+    later(() => { z.classList.remove('on'); ev.busy = false; }, 3200);
+    render(); save();
+  }, 11500);
 }
 
 /* ---------- interface ---------- */
@@ -373,6 +629,7 @@ function buildUI() {
   $('#henName').textContent = s.name;
 
   $('#btnCollect').addEventListener('click', collect);
+  $('#btnCoop').addEventListener('click', coopToggle);
   $('#btnHatch').addEventListener('click', startHatch);
   $('#btnReset').addEventListener('click', () => {
     if (confirm('Reiniciar o jogo? Você vai adotar outra galinha e perder o progresso atual.')) {
@@ -452,6 +709,9 @@ function render() {
     lab.textContent = 'Próximo ovo';
     bar.style.width = Math.min(100, s.lay / layNeed() * 100) + '%';
   }
+  $('#nestHint').textContent = hasPerk('rooster')
+    ? 'Com o Seu Galdino, todo ovo choca (cerca de 40 segundos).'
+    : 'Ela só bota ovos quando está bem cuidada. Sem um galo, só metade dos ovos choca (cerca de 1 minuto).';
   const hb = $('#btnHatch');
   hb.disabled = s.eggs < 1 || s.inc !== null || s.chicks.length >= MAX_CHICKS;
   hb.textContent = s.chicks.length >= MAX_CHICKS ? 'Galinheiro cheio de pintinhos'
@@ -478,6 +738,35 @@ function render() {
 
   // conquistas
   for (const [id] of ACH) ui.badges[id].classList.toggle('on', !!s.ach[id]);
+
+  renderGuard();
+}
+
+function renderGuard() {
+  const ph = phaseOf(s.clock);
+  $('#scene').dataset.time = ph === 'day' ? 'day' : (ph === 'night' ? 'night' : 'dusk');
+  const pill = $('#phasePill');
+  pill.textContent = PHASE_NAME[ph];
+  pill.className = 'moodtag ' + (ph === 'day' ? '' : (ph === 'night' ? 'night' : 'mid'));
+  const left = Math.max(0, Math.ceil(PHASE_END[ph] - s.clock));
+  const NEXT = { day: 'Anoitece em', dusk: 'Noite em', night: 'Amanhece em', dawn: 'Dia em' };
+  $('#phaseTxt').textContent = `${NEXT[ph]} ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+
+  const n = s.chicks.length;
+  const cb = $('#btnCoop');
+  cb.disabled = n === 0;
+  cb.textContent = n === 0 ? 'Sem pintinhos ainda' : (s.inside ? 'Soltar pintinhos' : `Recolher pintinhos no poleiro (${n})`);
+  const danger = !s.inside && n > 0 && (ph === 'dusk' || ph === 'night');
+  cb.classList.toggle('urgent', danger);
+
+  let hint;
+  if (n === 0) hint = 'Quando nascerem pintinhos, a galinha vai precisar protegê-los: de dia do gavião, de noite do lagarto.';
+  else if (danger) hint = ph === 'dusk' ? 'Está anoitecendo. Leve os pintinhos para o poleiro antes que o lagarto apareça!' : 'Perigo! Recolha os pintinhos agora ou o lagarto leva pelo menos um.';
+  else if (s.inside && ph === 'night') hint = 'Os pintinhos dormem seguros no poleiro.';
+  else if (s.inside) hint = 'Eles estão no poleiro. Solte quando quiser, ou ao amanhecer.';
+  else hint = 'De dia o gavião ronda o sítio. Toque nele para espantar, ou recolha os pintinhos.';
+  $('#guardHint').textContent = hint;
+  $('#guardStat').textContent = `Noites seguras: ${s.nights} · Gaviões espantados: ${s.scared} · Pintinhos perdidos: ${s.lost}`;
 }
 
 /* ---------- laço principal ---------- */
@@ -486,10 +775,12 @@ function tick() {
   const dt = Math.max(0, (now - s.last) / 1000);
   s.last = now;
   const out = advance(dt);
+  if (!out.away) threatTick(dt);
   if (out.away && dt >= 60) {
     let msg = `Você ficou fora ${Math.round(dt / 60)} min.`;
     if (out.eggs) msg += ` Tem ovo novo no ninho!`;
     if (out.hatched) msg += ` Nasceu um pintinho!`;
+    if (out.failed) msg += ` Um ovo não vingou.`;
     toast(msg, 4500);
   }
   checkAch();
@@ -502,7 +793,8 @@ function tick() {
     const low = KEYS.reduce((m, k) => (s.stats[k] < s.stats[m] ? k : m), KEYS[0]);
     say(s.stats[low] < 30 ? NEED[low] : pick(IDLE));
   }
-  if (tickN++ % 5 === 0) { save(); if (tickN % 60 === 1) setTime(); }
+  if (hasPerk('rooster') && Math.random() < 1 / 45) friendSay('rooster', 'Cocoricóóó!');
+  if (tickN++ % 5 === 0) save();
 }
 
 function startGame() {
@@ -510,7 +802,6 @@ function startGame() {
   $('#app').hidden = false;
   buildUI();
   buildScene();
-  setTime();
   setInterval(tick, 1000);
   setInterval(wander, 4200);
   document.addEventListener('visibilitychange', () => {
@@ -554,6 +845,11 @@ function showIntro() {
 }
 
 /* ---------- início ---------- */
+// gancho de teste: abra o jogo com ?debug no endereço
+if (/[?&]debug\b/.test(location.search)) {
+  window.__poleiro = { ev, runHawk, runLizard, get s() { return s; } };
+}
+
 s = load();
 if (s) startGame(); else showIntro();
 
