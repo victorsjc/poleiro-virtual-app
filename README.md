@@ -15,7 +15,7 @@ O progresso fica salvo no navegador (`localStorage`).
    - Mimosa (vaca): os ovos saem mais rápido.
    - Pampa (cavalo): a água dura mais.
    - Torresmo (porco): o poleiro suja mais devagar.
-5. **Dia e noite:** o sítio tem um dia de 6 minutos (dia, entardecer, noite, amanhecer).
+5. **Dia e noite:** o sítio tem dia, entardecer, noite e amanhecer. A duração do dia depende do **ritmo** escolhido (veja "Ritmo do dia" abaixo). Os tempos citados neste texto valem para o ritmo de teste de 6 minutos por dia; em um ritmo real, multiplique.
    - De dia o **gavião** ronda. Toque nele para espantar, ou recolha os pintinhos no poleiro. O Caramelo espanta metade deles sozinho.
    - Ao entardecer, **leve os pintinhos para o poleiro**. De noite o **lagarto** aparece e leva pelo menos 1 pintinho de quem ficou do lado de fora.
    - O poleiro é aberto sozinho ao amanhecer.
@@ -33,7 +33,23 @@ O progresso fica salvo no navegador (`localStorage`).
    - Com o jogo fechado as noites não contam para doenças (mude `AWAY_NIGHTS` no `game.js` para contar uma parte).
 9. Você pode fechar o jogo: pode haver ovo novo quando voltar, mas os status continuam caindo e fome e sede contam para o abandono (item 6).
 
+## Ritmo do dia
+
+Escolha na tela de adoção ou no menu (e troque quando quiser; vale para o jogo atual e fica salvo no aparelho, mesmo depois de recomeçar do zero):
+
+| Ritmo | Dura 1 dia | Para quem |
+|---|---|---|
+| **Dia real** (padrão) | 24 h | pouco tempo: 1 ou 2 visitas por dia bastam |
+| Desmotivado | 12 h | poucas visitas por dia |
+| Motivado | 4 h | passa no jogo várias vezes ao dia |
+| Acelerado | 1 h | o sítio corre, sempre há algo a fazer |
+
+Tudo acompanha o dia na mesma proporção: sede, fome, carinho, sujeira, ovos, choco, visitas dos amigos, estações, idade da galinha, plantas e o prazo de abandono. Por exemplo, no Dia real o poleiro leva 40 h para sujar e a comida dura 20 dias; no Acelerado, 1 h 40 min e 20 h. O que continua em tempo real são só as animações e os tempos de resposta dos botões. O tempo com o jogo fechado conta igual (a noite que passar enquanto você está fora não traz o lagarto). Os tempos do passo 6 em diante são dados no ritmo de teste de 6 minutos por dia; multiplique pelo ritmo escolhido. Para testar rápido, abra o jogo com `?day=360` (segundos reais por dia).
+
 ## Novidades da versão 7
+
+Obs.: nesta seção, "dia do sítio" = o ritmo escolhido; "6 minutos" é o dia do ritmo de teste.
+
 
 10. **Recomeçar do zero:** o botão de menu (três tracinhos, no topo) abre o menu com "Recomeçar do zero". Há uma confirmação e, se confirmar, tudo é apagado e você volta para a tela de adoção. Esse botão também aparece na tela de despedida.
 11. **Moedinhas e loja:** a moedinha no topo abre a **Loja do sítio**, com 20 melhorias (as 9 primeiras são baratas, da 10ª em diante custam bem mais). As moedinhas vêm de:
@@ -41,7 +57,7 @@ O progresso fica salvo no navegador (`localStorage`).
     - **Conquistas** (amizades, pintinhos vivos, noites seguras, estações vividas, árvore, melhorias compradas etc.).
     - **Mesada do galinheiro**, todo dia: 1 moedinha por pintinho vivo e por amigo.
     - Achar moedinha no mato ao capinar, e colher frutas da árvore.
-12. **Idade da galinha:** Jovem, Adulta (12 dias), Experiente (40) e Idosa (90). Um dia do sítio dura 6 minutos. Com o tempo ela bota mais devagar e pede mais carinho, mas as moedinhas rendem mais e ela se defende melhor do gavião.
+12. **Idade da galinha:** Jovem, Adulta (12 dias), Experiente (40) e Idosa (90). Um dia do sítio dura o que o ritmo definir. Com o tempo ela bota mais devagar e pede mais carinho, mas as moedinhas rendem mais e ela se defende melhor do gavião.
 13. **Estações:** primavera, verão, outono e inverno (8 dias do sítio cada). O jogo começa na estação real (hemisfério sul).
     - Primavera: plantas e mato crescem rápido.
     - Verão: mais sede; sem sombra, ainda mais.
@@ -89,6 +105,7 @@ Depois de publicado (HTTPS), abra o link no navegador e use "Adicionar à tela i
 ## Ajustes rápidos
 
 - `economy.js`: `PRICE_SCALE` (preços da loja), `UPGRADES` (melhorias), `GOALS` (metas do dia).
+- `game.js`: `PACES` (ritmos do dia e quanto dura cada um).
 - `world.js`: `SEASON_DAYS`, `AWAY_TIME`, estágios da galinha e da árvore, chance de clima por estação.
 
 `game.js`:

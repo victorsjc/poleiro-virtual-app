@@ -1,4 +1,4 @@
-const CACHE = 'poleiro-v7';
+const CACHE = 'poleiro-v8';
 const ASSETS = ['./', 'index.html', 'style.css', 'world.js', 'economy.js', 'game.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {

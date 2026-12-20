@@ -40,6 +40,39 @@ const DAY_LEN = 360;
 const phaseOf = (c) => (c < 210 ? 'day' : c < 240 ? 'dusk' : c < 330 ? 'night' : 'dawn');
 const PHASE_NAME = { day: 'Dia', dusk: 'Entardecer', night: 'Noite', dawn: 'Amanhecer' };
 const PHASE_END = { day: 210, dusk: 240, night: 330, dawn: 360 };
+
+/* ---------- ritmo do dia ----------
+   O jogo inteiro roda em "segundos de jogo" (um dia = 360 s). O ritmo escolhido diz
+   quantos segundos reais dura esse dia: TS = segundos reais por segundo de jogo.
+   Comida, água, ovos, visitas e o prazo de abandono acompanham o dia na mesma proporção. */
+const PACES = [
+  { id: 'dia', name: 'Dia real', tag: '24 h', secs: 86400, std: true, desc: 'Padrão. Para quem tem pouco tempo: uma ou duas visitas por dia bastam.' },
+  { id: 'desmotivado', name: 'Desmotivado', tag: '12 h', secs: 43200, desc: 'Poucas visitas por dia, mas o sítio anda um pouco mais.' },
+  { id: 'motivado', name: 'Motivado', tag: '4 h', secs: 14400, desc: 'Para quem passa no jogo várias vezes por dia.' },
+  { id: 'acelerado', name: 'Acelerado', tag: '1 h', secs: 3600, desc: 'O sítio corre: o dia dura uma hora e há sempre algo a fazer.' }
+];
+const PACE_KEY = 'poleiro.pace';
+let paceId = 'dia';
+try { const v = localStorage.getItem(PACE_KEY); if (PACES.some((x) => x.id === v)) paceId = v; } catch (e) { /* ignora */ }
+// ?day=360 (segundos reais por dia) serve só para testes
+const dayOverride = (() => { const v = +new URLSearchParams(location.search).get('day'); return v > 0 ? v : 0; })();
+const paceSecs = () => dayOverride || PACES.find((x) => x.id === paceId).secs;
+let TS = paceSecs() / DAY_LEN;
+
+// durações em segundos reais, para os textos
+function fmtLen(sec) {
+  sec = Math.max(0, Math.round(sec));
+  if (sec < 90) return `${sec} s`;
+  if (sec < 5400) return `${Math.round(sec / 60)} min`;
+  if (sec < 172800) { const h = Math.floor(sec / 3600), m = Math.round((sec % 3600) / 60 / 5) * 5; return m && m < 60 ? `${h} h ${m} min` : `${m === 60 ? h + 1 : h} h`; }
+  const d = Math.floor(sec / 86400), h = Math.round((sec % 86400) / 3600);
+  return h ? `${d} dias e ${h} h` : `${d} dias`;
+}
+function fmtClock(sec) {
+  sec = Math.max(0, Math.ceil(sec));
+  if (sec >= 3600) { const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60); return `${h} h ${String(m).padStart(2, '0')} min`; }
+  return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+}
 const CHICK_NAMES = ['Fubá', 'Canjica', 'Paçoca', 'Cocada', 'Brigadeiro', 'Pamonha', 'Tapioca', 'Quindim'];
 
 const HENS = [
@@ -139,7 +172,7 @@ const fresh = (hen, name) => ({
   fr: {
     dog: fr0(), rooster: fr0(), cat: fr0(), cow: fr0(), horse: fr0(), pig: fr0()
   },
-  ach: {}, last: Date.now(),
+  ach: {}, last: Date.now(), gms: Date.now(),
   clock: 0, inside: false, lost: 0, scared: 0, nights: 0,
   neg: 0, gone: null, fled: 0,
   dirtyN: 0, hs: null, cs: false,
@@ -203,10 +236,10 @@ const avg = () => KEYS.reduce((a, k) => a + s.stats[k], 0) / KEYS.length;
 const isGood = () => KEYS.every((k) => s.stats[k] >= 30) && avg() >= 55;
 const layNeed = () => (hasPerk('cow') ? LAY_SECS * 0.8 : LAY_SECS) * worldMods().lay;
 const incSecs = () => (hasPerk('rooster') ? INCUBATE_SECS * 0.67 : INCUBATE_SECS);
-const visiting = (id) => s.fr[id].v > Date.now() && !s.fr[id].f;
+const visiting = (id) => s.fr[id].v > s.gms && !s.fr[id].f;
 // o galo amigo é o único que dorme no poleiro à noite
 const sleepsHere = (id) => id === 'rooster' && s.fr.rooster.f && phaseOf(s.clock) === 'night';
-const here = (id) => s.fr[id].v > Date.now() || sleepsHere(id);
+const here = (id) => s.fr[id].v > s.gms || sleepsHere(id);
 const bond = (id) => (s.fr[id].f ? s.fr[id].b : s.fr[id].p);
 // quanto mais vínculo, mais tempo no sítio e menos tempo fora
 const staySecs = (id) => (45 + 0.35 * bond(id)) * rnd(0.85, 1.15);
@@ -215,14 +248,23 @@ const awaySecs = (id) => (150 - 125 * bond(id) / 100) * rnd(0.75, 1.25);
 function advance(dt) {
   const out = { away: dt > 20, eggs: 0, hatched: 0, failed: 0 };
   if (!(dt > 0)) return out;
+  s.gms += dt * 1000;   // relógio do jogo (visitas dos amigos)
   const eff = Math.min(dt, 1200);
   const wasGood = isGood();
 
-  // relógio do dia: longe do jogo, volta sempre de manhã e sem invasores
+  // relógio do dia: longe do jogo ele segue andando, mas sem invasores e sem noite em claro
   const clock0 = s.clock, clean0 = s.stats.clean;
   const oldPhase = phaseOf(s.clock);
   let wrapped = false;
-  if (out.away) { s.clock = rnd(10, 120); cancelEvents(); }
+  if (out.away) {
+    s.clock = (s.clock + dt) % DAY_LEN;
+    if (phaseOf(s.clock) === 'night') s.clock = 330; // a noite passou enquanto você estava fora
+    if (s.inside && (phaseOf(s.clock) === 'day' || phaseOf(s.clock) === 'dawn')) {
+      s.inside = false;   // amanheceu enquanto você estava fora: o poleiro foi aberto
+      (ui.chickEls || []).forEach((c) => c.classList.remove('inside'));
+    }
+    cancelEvents();
+  }
   else { wrapped = s.clock + dt >= DAY_LEN; s.clock = (s.clock + dt) % DAY_LEN; }
   const newPhase = phaseOf(s.clock);
   if (!out.away && newPhase !== oldPhase) onPhase(newPhase);
@@ -272,7 +314,7 @@ function advance(dt) {
 }
 
 function updateFriends(dt, away) {
-  const now = Date.now();
+  const now = s.gms;
   const ph = phaseOf(s.clock);
   const nightish = ph === 'dusk' || ph === 'night';
   const dawnMs = nightish ? Math.max(0, 330 - s.clock) * 1000 : 0; // até o amanhecer
@@ -392,7 +434,7 @@ function play(id) {
   cool.play = now + 1200;
   s.dc.plays++;
   // brincar também faz o bicho ficar mais tempo no sítio
-  if (st.v > now) st.v = Math.min(st.v + 8000, now + 90000);
+  if (st.v > s.gms) st.v = Math.min(st.v + 8000, s.gms + 90000);
   if (st.f) {
     st.b = clamp(st.b + 15);
     s.stats.love = clamp(s.stats.love + 8);
@@ -935,8 +977,35 @@ function buildUI() {
   }
 }
 
+/* ---------- ritmo: escolha e troca ---------- */
+let started = false;
+function setPace(id) {
+  if (!PACES.some((x) => x.id === id) || id === paceId) return;
+  if (started && s && !s.gone) tick();          // fecha o tempo decorrido no ritmo antigo
+  paceId = id;
+  try { localStorage.setItem(PACE_KEY, id); } catch (e) { /* ignora */ }
+  TS = paceSecs() / DAY_LEN;
+  document.querySelectorAll('.pacebox').forEach(renderPace);
+  if (started && s && !s.gone) {
+    const p = PACES.find((x) => x.id === id);
+    toast(`Ritmo ${p.name}: o dia do sítio agora dura ${p.tag}.`, 3500);
+    render(); save();
+  }
+}
+function renderPace(box) {
+  box.innerHTML = '';
+  for (const p of PACES) {
+    const ts = p.secs / DAY_LEN;
+    const b = mk('button', 'pace', `<span class="ptop"><b>${p.name}</b><span class="ptag">${p.tag}${p.std ? ' · padrão' : ''}</span></span><span class="muted">${p.desc}</span><span class="muted pfacts">Poleiro suja em ${fmtLen(CLEAN_SECS * ts)} · água dura ${fmtLen(4 * CLEAN_SECS * ts)} · comida dura ${fmtLen(12 * CLEAN_SECS * ts)}</span>`);
+    b.type = 'button';
+    b.setAttribute('aria-pressed', !dayOverride && p.id === paceId ? 'true' : 'false');
+    b.addEventListener('click', () => setPace(p.id));
+    box.appendChild(b);
+  }
+}
+
 /* ---------- menu e recomeço ---------- */
-function openMenu() { $('#menu').hidden = false; $('#wipeAsk').hidden = true; $('#btnWipe').hidden = false; }
+function openMenu() { renderPace($('#paceMenu')); $('#menu').hidden = false; $('#wipeAsk').hidden = true; $('#btnWipe').hidden = false; }
 function closeMenu() { $('#menu').hidden = true; }
 
 // apaga tudo (galinha, moedas, melhorias, sítio) e volta para a tela de adoção
@@ -1068,8 +1137,7 @@ const negWho = () => (s.chicks.length ? 'os pintinhos fugirem do poleiro' : `${s
 function negWarn() {
   if (s.neg <= 0) { negLevel = 0; return; }
   while (negLevel < NEG_STEPS.length && s.neg >= NEG_STEPS[negLevel]) {
-    const rem = Math.round((NEG_LIMIT - NEG_STEPS[negLevel]) / 60);
-    toast(`Fome ou sede demais! Faltam ${rem} min para ${negWho()}.`, 4000);
+    toast(`Fome ou sede demais! Faltam ${fmtLen((NEG_LIMIT - NEG_STEPS[negLevel]) * TS)} para ${negWho()}.`, 4000);
     negLevel++;
   }
 }
@@ -1079,7 +1147,7 @@ function renderNeglect() {
   if (el.hidden) return;
   const left = Math.max(0, NEG_LIMIT - s.neg);
   const who = s.chicks.length ? 'os pintinhos fogem do poleiro' : `${s.name} vai embora`;
-  el.textContent = `Fome ou sede demais! Em ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')} ${who}. Dê comida e água.`;
+  el.textContent = `Fome ou sede demais! Em ${fmtClock(left * TS)} ${who}. Dê comida e água.`;
   el.classList.toggle('hot', left < 300);
 }
 
@@ -1089,9 +1157,8 @@ function renderGuard() {
   const pill = $('#phasePill');
   pill.textContent = PHASE_NAME[ph];
   pill.className = 'moodtag ' + (ph === 'day' ? '' : (ph === 'night' ? 'night' : 'mid'));
-  const left = Math.max(0, Math.ceil(PHASE_END[ph] - s.clock));
   const NEXT = { day: 'Anoitece em', dusk: 'Noite em', night: 'Amanhece em', dawn: 'Dia em' };
-  $('#phaseTxt').textContent = `${NEXT[ph]} ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+  $('#phaseTxt').textContent = `${NEXT[ph]} ${fmtClock((PHASE_END[ph] - s.clock) * TS)}`;
 
   const n = s.chicks.length;
   const cb = $('#btnCoop');
@@ -1116,8 +1183,9 @@ function renderGuard() {
 function tick() {
   if (s.gone) return;
   const now = Date.now();
-  const dt = Math.max(0, (now - s.last) / 1000);
+  const rdt = Math.max(0, (now - s.last) / 1000);   // segundos reais
   s.last = now;
+  const dt = rdt / TS;                               // segundos de jogo
   const out = advance(dt);
   if (pendingEnd) { const k = pendingEnd; pendingEnd = null; abandon(!out.away, 'died', k); return; }
   if (s.neg >= NEG_LIMIT) { abandon(!out.away); return; }
@@ -1126,8 +1194,8 @@ function tick() {
     negLevel = NEG_STEPS.filter((x) => s.neg >= x).length;
     toast('Eles passaram necessidade enquanto você estava fora! Dê comida e água logo.', 4500);
   } else negWarn();
-  if (out.away && dt >= 60) {
-    let msg = `Você ficou fora ${Math.round(dt / 60)} min.`;
+  if (out.away && rdt >= 60) {
+    let msg = `Você ficou fora ${fmtLen(rdt)}.`;
     if (out.eggs) msg += ` Tem ovo novo no ninho!`;
     if (out.hatched) msg += ` Nasceu um pintinho!`;
     if (out.failed) msg += ` Um ovo não vingou.`;
@@ -1137,7 +1205,7 @@ function tick() {
   render();
 
   // falas da galinha
-  talkT += Math.min(dt, 2);
+  talkT += Math.min(rdt, 2);
   if (talkT >= 12) {
     talkT = 0;
     const low = KEYS.reduce((m, k) => (s.stats[k] < s.stats[m] ? k : m), KEYS[0]);
@@ -1150,6 +1218,7 @@ function tick() {
 function startGame() {
   henDef = HENS.find((h) => h.id === s.hen);
   negLevel = NEG_STEPS.filter((x) => s.neg >= x).length; // não repete avisos ao recarregar
+  started = true;
   $('#app').hidden = false;
   if (!s.goals.length) rollGoals();
   buildUI();
@@ -1214,6 +1283,7 @@ function showIntro() {
   const input = $('#henNameInput');
   let chosen = HENS[0];
   intro.hidden = false;
+  renderPace($('#paceIntro'));
   pickBox.innerHTML = '';
   const cards = HENS.map((h) => {
     const b = mk('button', 'hcard', `<span class="tile" style="background:${h.tile}">${henSvg(h)}</span><b>${h.name}</b><span class="muted">${h.breed}</span>`);
@@ -1249,7 +1319,7 @@ function showIntro() {
 /* ---------- início ---------- */
 // gancho de teste: abra o jogo com ?debug no endereço
 if (/[?&]debug\b/.test(location.search)) {
-  window.__poleiro = { newDay, worldMods, rollGoals, checkGoals, buyUpgrade, restartAll, gain, ev, runHawk, abandon, endNight, leaves, runLizard, awaySecs, staySecs, here, get s() { return s; } };
+  window.__poleiro = { get TS() { return TS; }, setPace, fmtLen, fmtClock, newDay, worldMods, rollGoals, checkGoals, buyUpgrade, restartAll, gain, ev, runHawk, abandon, endNight, leaves, runLizard, awaySecs, staySecs, here, get s() { return s; } };
 }
 
 s = load();

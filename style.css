@@ -241,3 +241,13 @@ button.pill{cursor:pointer}
 @media (prefers-reduced-motion:reduce){
 .fx-rain,.fx-leaves,.tree .sway,.vane,.coinpill.bump{animation:none}
 }
+
+/* ritmo do dia */
+.pacebox{display:flex;flex-direction:column;gap:8px}
+.pace{display:flex;flex-direction:column;gap:3px;text-align:left;font:inherit;color:inherit;padding:10px 12px;border:2px solid var(--line);border-radius:14px;background:#fff;cursor:pointer}
+.pace .ptop{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.pace .ptop b{font-size:15px}
+.pace .ptag{font-weight:800;font-size:13px;color:var(--green)}
+.pace .pfacts{font-size:12px}
+.pace[aria-pressed=true]{border-color:var(--green);background:#EAF3E4}
+.field .pacebox{margin-top:6px}

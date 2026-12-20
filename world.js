@@ -5,7 +5,7 @@
    ===================================================================== */
 
 const SEASON_DAYS = 8;   // dias do sítio em cada estação (1 dia = 6 minutos)
-const AWAY_TIME = 0.5;   // fração do tempo com o jogo fechado que conta para dias, idade e plantas
+const AWAY_TIME = 1;     // fração do tempo com o jogo fechado que conta para dias, idade e plantas (1 = o dia passa igual)
 
 const SEASONS = [
   { id: 'primavera', name: 'Primavera', msg: 'Chegou a primavera! As plantas crescem mais rápido, o mato também, e as galinhas botam mais.' },
