@@ -1,0 +1,17 @@
+{
+  "name": "Poleiro: cuide da sua galinha",
+  "short_name": "Poleiro",
+  "description": "Adote uma galinha virtual, colete ovos, choque pintinhos e faça amizade com os bichos do sítio.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#EEF3E8",
+  "theme_color": "#EEF3E8",
+  "lang": "pt-BR",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
