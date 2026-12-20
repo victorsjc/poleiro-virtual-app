@@ -46,6 +46,20 @@ Escolha na tela de adoção ou no menu (e troque quando quiser; vale para o jogo
 
 Tudo acompanha o dia na mesma proporção: sede, fome, carinho, sujeira, ovos, choco, visitas dos amigos, estações, idade da galinha, plantas e o prazo de abandono. Por exemplo, no Dia real a água dura no máximo 1 dia e a comida 3 dias. O que continua em tempo real são só as animações e os tempos de resposta dos botões. O tempo com o jogo fechado conta igual (a noite que passar enquanto você está fora não traz o lagarto). Para testar rápido, abra o jogo com `?day=360` (segundos reais por dia).
 
+## Acelerar o tempo (com moedinhas)
+
+O cartão **Acelerar o tempo** gasta moedinhas para o sítio andar mais rápido, a qualquer momento:
+
+| Botão | Custo | Efeito |
+|---|---|---|
+| **Tempo 2x** | 10 moedinhas | 1 minuto em que tudo anda 2x mais rápido: dia e noite, fome, sede, ovos, visitas, plantas e prazos |
+| **Chocar 2x** | 3 moedinhas | 30 segundos em que só o choco do ovo anda 2x mais rápido |
+| **Ovos 2x** | 3 moedinhas | 30 segundos em que a galinha bota 2x mais rápido, para coletar logo |
+
+- O tempo acelerado só gasta com o jogo aberto, e um aviso no cenário mostra quanto falta.
+- O choco só é acelerado quando há ovo chocando, e a postura quando a galinha está bem cuidada e o ninho tem vaga.
+- Nos ritmos lentos o ganho é pequeno: 1 minuto a 2x rende 1 minuto extra de jogo. Para mudar a força ou o custo, edite `BOOST_MULT` e `BOOSTS` no `economy.js`.
+
 ## Novidades da versão 7
 
 Obs.: nesta seção, "dia do sítio" = a duração do ritmo escolhido.

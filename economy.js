@@ -217,6 +217,61 @@ function economyNewDay() {
   rollGoals();
 }
 
+/* ---------- aceleração do tempo ---------- */
+const BOOST_MULT = 2;
+const BOOSTS = [
+  { id: 'all', key: 'bl', name: 'Tempo 2x', secs: 60, cost: 10, txt: '1 minuto', desc: 'Tudo anda 2x mais rápido: dia, fome, sede, ovos, visitas, plantas e prazos.' },
+  { id: 'hatch', key: 'bh', name: 'Chocar 2x', secs: 30, cost: 3, txt: '30 segundos', desc: 'Só o choco do ovo anda 2x mais rápido.' },
+  { id: 'lay', key: 'bg', name: 'Ovos 2x', secs: 30, cost: 3, txt: '30 segundos', desc: 'A galinha bota 2x mais rápido, para você coletar logo.' }
+];
+// a postura só avança com a galinha bem cuidada, o ninho com vaga e sem ovo no choco
+const canLay = () => s.inc === null && s.nest < nestMax() && isGood() && !(s.hs && s.hs.stage === 'weak');
+function boostReason(b) {
+  if (s[b.key] > 0) return 'Ativo';
+  if (b.id === 'hatch' && s.inc === null) return 'Sem ovo no choco';
+  if (b.id === 'lay') {
+    if (s.inc !== null) return 'Está chocando';
+    if (s.nest >= nestMax()) return 'Ninho cheio';
+    if (!canLay()) return 'Cuide dela primeiro';
+  }
+  if (s.coins < b.cost) return `Faltam ${b.cost - s.coins}`;
+  return '';
+}
+function buyBoost(id) {
+  const b = BOOSTS.find((x) => x.id === id);
+  if (!b || boostReason(b)) return;
+  s.coins -= b.cost;
+  s[b.key] = b.secs;
+  toast(`${b.name} ligado por ${b.txt}!`, 2500);
+  buzz(); render(); save();
+}
+const mmss = (sec) => `${Math.floor(sec / 60)}:${String(Math.ceil(sec % 60) % 60).padStart(2, '0')}`;
+function renderBoost() {
+  const box = $('#boostList');
+  if (!box.children.length) {
+    for (const b of BOOSTS) {
+      const el = mk('button', 'boost', `<span class="bt"><b>${b.name}</b><span class="bc"></span></span><span class="muted">${b.desc}</span><span class="muted bs"></span>`);
+      el.type = 'button';
+      el.dataset.id = b.id;
+      el.addEventListener('click', () => buyBoost(b.id));
+      box.appendChild(el);
+    }
+  }
+  for (const b of BOOSTS) {
+    const el = box.querySelector(`[data-id="${b.id}"]`);
+    const why = boostReason(b), on = s[b.key] > 0;
+    el.disabled = !!why;
+    el.classList.toggle('on', on);
+    $('.bc', el).innerHTML = on ? `Ativo · ${mmss(s[b.key])}` : `${COIN_SVG}${b.cost}`;
+    $('.bs', el).textContent = on ? '' : (why || `Dura ${b.txt}`);
+  }
+  const act = BOOSTS.filter((b) => s[b.key] > 0).map((b) => `${b.name} ${mmss(s[b.key])}`);
+  const chip = $('#boostChip');
+  chip.hidden = !act.length;
+  if (act.length) chip.textContent = act.join(' · ');
+  $('#scene').classList.toggle('fast', s.bl > 0);
+}
+
 /* ---------- loja ---------- */
 function buyUpgrade(id) {
   const u = UPGRADES.find((x) => x.id === id);
@@ -260,6 +315,7 @@ function closeShop() { shopOpen = false; $('#shop').hidden = true; }
 /* ---------- tela ---------- */
 function renderEconomy() {
   $('#cCoins').textContent = s.coins;
+  renderBoost();
   checkGoals();
   const list = $('#goalList');
   if (list.children.length !== s.goals.length) {

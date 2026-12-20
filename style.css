@@ -255,3 +255,16 @@ button.pill{cursor:pointer}
 /* chuva: bichos abrigados no poleiro */
 .friend.here.cozy{opacity:0;pointer-events:none}
 #appetite{margin-top:8px}
+
+/* aceleração do tempo */
+.boostchip{left:auto;right:10px;top:auto;bottom:10px;background:#FFF1C9;border-color:#E3B94A;color:#6B4A00}
+.scene.fast .boostchip{animation:bump 1s infinite}
+.boosts{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.boost{display:flex;flex-direction:column;gap:2px;text-align:left;font:inherit;color:inherit;padding:10px 12px;border:2px solid var(--line);border-radius:14px;background:#fff;cursor:pointer}
+.boost .bt{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.boost .bt b{font-size:15px}
+.boost .bc{display:flex;align-items:center;gap:4px;font-weight:800}
+.boost .bs{font-size:12px}
+.boost:disabled{opacity:.6;cursor:default}
+.boost.on{opacity:1;border-color:#E3B94A;background:#FFF6DA}
+@media (prefers-reduced-motion:reduce){.scene.fast .boostchip{animation:none}}

@@ -176,6 +176,7 @@ const fresh = (hen, name) => ({
   clock: 0, inside: false, lost: 0, scared: 0, nights: 0,
   neg: 0, gone: null, fled: 0,
   dirtyN: 0, hs: null, cs: false,
+  bl: 0, bh: 0, bg: 0,   // segundos restantes de aceleração: geral, choco e postura
   dr: 2,   // versão das taxas de fome e sede (saves antigos são convertidos ao carregar)
   age: 0, stg: 0,
   ...farm0()
@@ -237,6 +238,8 @@ function save() {
 const hasPerk = (id) => s.fr[id].f;
 const avg = () => KEYS.reduce((a, k) => a + s.stats[k], 0) / KEYS.length;
 const isGood = () => KEYS.every((k) => s.stats[k] >= 30) && avg() >= 55;
+// multiplicadores de aceleração do instante (ver tick): geral, choco e postura
+let ex = { all: 1, hatch: 1, lay: 1 };
 const layNeed = () => (hasPerk('cow') ? LAY_SECS * 0.8 : LAY_SECS) * worldMods().lay;
 const incSecs = () => (hasPerk('rooster') ? INCUBATE_SECS * 0.67 : INCUBATE_SECS);
 const visiting = (id) => s.fr[id].v > s.gms && !s.fr[id].f;
@@ -302,10 +305,10 @@ function advance(dt) {
   if (out.away && AWAY_NIGHTS > 0) awayNights(clock0, dt, clean0, mult.clean);
 
   if (s.inc !== null) {
-    s.inc += dt * 100 / incSecs();
+    s.inc += dt * ex.hatch * 100 / incSecs();
     if (s.inc >= 100) { if (hatch()) out.hatched++; else out.failed++; }
   } else if (wasGood && !(s.hs && s.hs.stage === 'weak')) {
-    s.lay += out.away ? eff * 0.5 : dt;
+    s.lay += out.away ? eff * 0.5 : dt * ex.lay;
     const need = layNeed();
     while (s.lay >= need) {
       s.lay -= need;
@@ -1216,7 +1219,20 @@ function tick() {
   const now = Date.now();
   const rdt = Math.max(0, (now - s.last) / 1000);   // segundos reais
   s.last = now;
-  const dt = rdt / TS;                               // segundos de jogo
+  // aceleração comprada com moedinhas: só gasta o tempo enquanto o jogo está aberto
+  const cap = Math.min(rdt, 2);
+  const burn = (k, on, mult) => {
+    if (!(s[k] > 0) || !on || !(rdt > 0)) return 1;
+    const u = Math.min(s[k], cap);
+    s[k] -= u;
+    return 1 + (mult - 1) * u / rdt;
+  };
+  ex = {
+    all: burn('bl', true, BOOST_MULT),
+    hatch: burn('bh', s.inc !== null, BOOST_MULT),
+    lay: burn('bg', canLay(), BOOST_MULT)
+  };
+  const dt = rdt * ex.all / TS;                      // segundos de jogo
   const out = advance(dt);
   if (pendingEnd) { const k = pendingEnd; pendingEnd = null; abandon(!out.away, 'died', k); return; }
   if (s.neg >= NEG_LIMIT) { abandon(!out.away); return; }
