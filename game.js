@@ -18,7 +18,7 @@ let resetting = false;   // durante o recomeço, nada mais é salvo
 const KEYS = ['food', 'water', 'love', 'clean'];
 // Tempo para esvaziar (100% a 0%): poleiro 10 min, carinho 2x mais (20 min),
 // água 2x o carinho (40 min) e comida 3x a água (2 h)
-const CLEAN_SECS = 600;
+const CLEAN_SECS = 90;   // em segundos de jogo (1 dia = 360 s): poleiro 1/4 de dia, carinho 1/2, água 1 dia, comida 3 dias
 const DECAY = { // pontos por segundo
   clean: 100 / CLEAN_SECS,
   love: 100 / (2 * CLEAN_SECS),
@@ -29,7 +29,7 @@ const DIRTY_AT = 70;       // poleiro abaixo disso ao amanhecer = noite suja
 const DEATH_AT = 50;       // 2 noites sujas seguidas e poleiro neste nível ou pior = risco de morte
 const AWAY_NIGHTS = 0;     // fração das noites com o jogo fechado que contam para doenças (0 = nenhuma)
 const GAIN = { food: 30, water: 35, love: 26, clean: 40 };
-const NEG_LIMIT = 1800;    // 30 min com fome ou sede e a família vai embora
+const NEG_LIMIT = 270;     // 3/4 do tempo da água (no Dia real, 18 h) com fome ou sede e a família vai embora
 const NEG_LOW = 20;        // abaixo disso (%) conta como fome ou sede
 const AWAY_NEG = 1;        // peso do tempo com o jogo fechado (1 = conta inteiro, 0 = não conta)
 const LAY_SECS = 70;       // tempo de cuidado bom para um ovo
@@ -46,7 +46,7 @@ const PHASE_END = { day: 210, dusk: 240, night: 330, dawn: 360 };
    quantos segundos reais dura esse dia: TS = segundos reais por segundo de jogo.
    Comida, água, ovos, visitas e o prazo de abandono acompanham o dia na mesma proporção. */
 const PACES = [
-  { id: 'dia', name: 'Dia real', tag: '24 h', secs: 86400, std: true, desc: 'Padrão. Para quem tem pouco tempo: uma ou duas visitas por dia bastam.' },
+  { id: 'dia', name: 'Dia real', tag: '24 h', secs: 86400, std: true, desc: 'Padrão. Para quem tem pouco tempo: uma visita por dia basta.' },
   { id: 'desmotivado', name: 'Desmotivado', tag: '12 h', secs: 43200, desc: 'Poucas visitas por dia, mas o sítio anda um pouco mais.' },
   { id: 'motivado', name: 'Motivado', tag: '4 h', secs: 14400, desc: 'Para quem passa no jogo várias vezes por dia.' },
   { id: 'acelerado', name: 'Acelerado', tag: '1 h', secs: 3600, desc: 'O sítio corre: o dia dura uma hora e há sempre algo a fazer.' }
@@ -176,6 +176,7 @@ const fresh = (hen, name) => ({
   clock: 0, inside: false, lost: 0, scared: 0, nights: 0,
   neg: 0, gone: null, fled: 0,
   dirtyN: 0, hs: null, cs: false,
+  dr: 2,   // versão das taxas de fome e sede (saves antigos são convertidos ao carregar)
   age: 0, stg: 0,
   ...farm0()
 });
@@ -215,6 +216,7 @@ function load() {
     merged.fr = {};
     for (const id of Object.keys(defs.fr)) merged.fr[id] = Object.assign({}, defs.fr[id], (o.fr || {})[id] || {});
     merged.stats = Object.assign({}, defs.stats, o.stats || {});
+    if (!o.dr) { merged.neg = (o.neg || 0) * 0.15; merged.dr = 2; }   // prazos de abandono ficaram 6,7x mais curtos
     merged.tree = Object.assign({}, defs.tree, o.tree || {});
     merged.up = Object.assign({}, o.up || {});
     merged.dc = Object.assign({}, defs.dc, o.dc || {});
@@ -1132,7 +1134,7 @@ function renderHealth() {
 }
 
 let negLevel = 0;
-const NEG_STEPS = [600, 1200, 1500, 1740]; // faltam 20, 10, 5 e 1 min
+const NEG_STEPS = [90, 180, 225, 261]; // faltam 2/3, 1/3, 1/6 e 1/30 do prazo
 const negWho = () => (s.chicks.length ? 'os pintinhos fugirem do poleiro' : `${s.name} ir embora`);
 function negWarn() {
   if (s.neg <= 0) { negLevel = 0; return; }
@@ -1148,7 +1150,7 @@ function renderNeglect() {
   const left = Math.max(0, NEG_LIMIT - s.neg);
   const who = s.chicks.length ? 'os pintinhos fogem do poleiro' : `${s.name} vai embora`;
   el.textContent = `Fome ou sede demais! Em ${fmtClock(left * TS)} ${who}. Dê comida e água.`;
-  el.classList.toggle('hot', left < 300);
+  el.classList.toggle('hot', left < 45);
 }
 
 function renderGuard() {

@@ -15,14 +15,14 @@ O progresso fica salvo no navegador (`localStorage`).
    - Mimosa (vaca): os ovos saem mais rápido.
    - Pampa (cavalo): a água dura mais.
    - Torresmo (porco): o poleiro suja mais devagar.
-5. **Dia e noite:** o sítio tem dia, entardecer, noite e amanhecer. A duração do dia depende do **ritmo** escolhido (veja "Ritmo do dia" abaixo). Os tempos citados neste texto valem para o ritmo de teste de 6 minutos por dia; em um ritmo real, multiplique.
+5. **Dia e noite:** o sítio tem dia, entardecer, noite e amanhecer. A duração do dia depende do **ritmo** escolhido (veja "Ritmo do dia" abaixo).
    - De dia o **gavião** ronda. Toque nele para espantar, ou recolha os pintinhos no poleiro. O Caramelo espanta metade deles sozinho.
    - Ao entardecer, **leve os pintinhos para o poleiro**. De noite o **lagarto** aparece e leva pelo menos 1 pintinho de quem ficou do lado de fora.
    - O poleiro é aberto sozinho ao amanhecer.
    - **Os bichos vão e vêm:** ficam um tempo no sítio, somem e voltam em hora aleatória. Quem tem pouca amizade demora mais para voltar. Brincar com um bicho (também depois de virarem amigos) faz ele ficar mais tempo e voltar mais cedo. Se você ignora um amigo, o vínculo esfria aos poucos.
    - **À noite** todos vão dormir e só o Seu Galdino, se já for amigo, fica no poleiro. De manhã eles voltam aos poucos.
-6. **Abandono:** se comida ou água ficarem abaixo de 20% por 30 minutos seguidos, os pintinhos fogem do poleiro, a galinha vai atrás deles e você precisa adotar outra galinha. Um aviso mostra a contagem regressiva e, ao alimentar a galinha, a contagem zera. O tempo com o jogo fechado também conta. O sítio, os amigos e as conquistas ficam. Para dar mais folga com o jogo fechado, mude `AWAY_NEG` no começo do `game.js` (0 = não conta).
-7. **Tempos:** do cheio ao vazio, o poleiro leva 10 min para sujar, o carinho 20 min (2x o poleiro), a água 40 min (2x o carinho) e a comida 2 h (3x a água).
+6. **Abandono:** se comida ou água ficarem abaixo de 20% por tempo demais (3/4 do tempo que a água dura: 18 h no Dia real), os pintinhos fogem do poleiro, a galinha vai atrás deles e você precisa adotar outra galinha. Um aviso mostra a contagem regressiva e, ao alimentar a galinha, a contagem zera. O tempo com o jogo fechado também conta. O sítio, os amigos e as conquistas ficam.
+7. **Tempos:** do cheio ao vazio, em fração do dia do sítio: o poleiro leva 1/4 de dia para sujar, o carinho 1/2 dia, a água 1 dia e a comida 3 dias. No Dia real são 6 h, 12 h, 24 h e 72 h; no Desmotivado 3 h, 6 h, 12 h e 36 h; no Motivado 1 h, 2 h, 4 h e 12 h; no Acelerado 15 min, 30 min, 1 h e 3 h. Amigos e melhorias alongam esses tempos.
 8. **Doenças:** ao amanhecer, poleiro abaixo de 70% conta como noite suja.
    - Noite suja: os pintinhos podem adoecer.
    - 2 noites sujas seguidas, com o poleiro em 50% ou menos: um pintinho pode morrer. A cada noite suja a mais, o risco se repete.
@@ -39,16 +39,16 @@ Escolha na tela de adoção ou no menu (e troque quando quiser; vale para o jogo
 
 | Ritmo | Dura 1 dia | Para quem |
 |---|---|---|
-| **Dia real** (padrão) | 24 h | pouco tempo: 1 ou 2 visitas por dia bastam |
+| **Dia real** (padrão) | 24 h | pouco tempo: 1 visita por dia basta |
 | Desmotivado | 12 h | poucas visitas por dia |
 | Motivado | 4 h | passa no jogo várias vezes ao dia |
 | Acelerado | 1 h | o sítio corre, sempre há algo a fazer |
 
-Tudo acompanha o dia na mesma proporção: sede, fome, carinho, sujeira, ovos, choco, visitas dos amigos, estações, idade da galinha, plantas e o prazo de abandono. Por exemplo, no Dia real o poleiro leva 40 h para sujar e a comida dura 20 dias; no Acelerado, 1 h 40 min e 20 h. O que continua em tempo real são só as animações e os tempos de resposta dos botões. O tempo com o jogo fechado conta igual (a noite que passar enquanto você está fora não traz o lagarto). Os tempos do passo 6 em diante são dados no ritmo de teste de 6 minutos por dia; multiplique pelo ritmo escolhido. Para testar rápido, abra o jogo com `?day=360` (segundos reais por dia).
+Tudo acompanha o dia na mesma proporção: sede, fome, carinho, sujeira, ovos, choco, visitas dos amigos, estações, idade da galinha, plantas e o prazo de abandono. Por exemplo, no Dia real a água dura no máximo 1 dia e a comida 3 dias. O que continua em tempo real são só as animações e os tempos de resposta dos botões. O tempo com o jogo fechado conta igual (a noite que passar enquanto você está fora não traz o lagarto). Para testar rápido, abra o jogo com `?day=360` (segundos reais por dia).
 
 ## Novidades da versão 7
 
-Obs.: nesta seção, "dia do sítio" = o ritmo escolhido; "6 minutos" é o dia do ritmo de teste.
+Obs.: nesta seção, "dia do sítio" = a duração do ritmo escolhido.
 
 
 10. **Recomeçar do zero:** o botão de menu (três tracinhos, no topo) abre o menu com "Recomeçar do zero". Há uma confirmação e, se confirmar, tudo é apagado e você volta para a tela de adoção. Esse botão também aparece na tela de despedida.
