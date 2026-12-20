@@ -53,12 +53,12 @@ O cartão **Acelerar o tempo** gasta moedinhas para o sítio andar mais rápido,
 | Botão | Custo | Efeito |
 |---|---|---|
 | **Tempo 2x** | 10 moedinhas | 1 minuto em que tudo anda 2x mais rápido: dia e noite, fome, sede, ovos, visitas, plantas e prazos |
-| **Chocar 2x** | 3 moedinhas | 30 segundos em que só o choco do ovo anda 2x mais rápido |
-| **Ovos 2x** | 3 moedinhas | 30 segundos em que a galinha bota 2x mais rápido, para coletar logo |
+| **Chocar 10x** | 3 moedinhas | 30 segundos em que só o choco do ovo anda 10x mais rápido |
+| **Ovos 10x** | 3 moedinhas | 30 segundos em que a galinha bota 10x mais rápido, para coletar logo |
 
 - O tempo acelerado só gasta com o jogo aberto, e um aviso no cenário mostra quanto falta.
 - O choco só é acelerado quando há ovo chocando, e a postura quando a galinha está bem cuidada e o ninho tem vaga.
-- Nos ritmos lentos o ganho é pequeno: 1 minuto a 2x rende 1 minuto extra de jogo. Para mudar a força ou o custo, edite `BOOST_MULT` e `BOOSTS` no `economy.js`.
+- Nos ritmos lentos o ganho é pequeno: 1 minuto a 2x rende 1 minuto extra de jogo e 30 segundos a 10x rendem 4 min 30 s extras de choco ou postura. Para mudar a força ou o custo, edite `BOOST_MULT` e `BOOSTS` no `economy.js`.
 
 ## Novidades da versão 7
 

@@ -1228,9 +1228,9 @@ function tick() {
     return 1 + (mult - 1) * u / rdt;
   };
   ex = {
-    all: burn('bl', true, BOOST_MULT),
-    hatch: burn('bh', s.inc !== null, BOOST_MULT),
-    lay: burn('bg', canLay(), BOOST_MULT)
+    all: burn('bl', true, BOOST_MULT.all),
+    hatch: burn('bh', s.inc !== null, BOOST_MULT.hatch),
+    lay: burn('bg', canLay(), BOOST_MULT.lay)
   };
   const dt = rdt * ex.all / TS;                      // segundos de jogo
   const out = advance(dt);

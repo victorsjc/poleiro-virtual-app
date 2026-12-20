@@ -218,11 +218,11 @@ function economyNewDay() {
 }
 
 /* ---------- aceleração do tempo ---------- */
-const BOOST_MULT = 2;
+const BOOST_MULT = { all: 2, hatch: 10, lay: 10 };   // força de cada aceleração
 const BOOSTS = [
   { id: 'all', key: 'bl', name: 'Tempo 2x', secs: 60, cost: 10, txt: '1 minuto', desc: 'Tudo anda 2x mais rápido: dia, fome, sede, ovos, visitas, plantas e prazos.' },
-  { id: 'hatch', key: 'bh', name: 'Chocar 2x', secs: 30, cost: 3, txt: '30 segundos', desc: 'Só o choco do ovo anda 2x mais rápido.' },
-  { id: 'lay', key: 'bg', name: 'Ovos 2x', secs: 30, cost: 3, txt: '30 segundos', desc: 'A galinha bota 2x mais rápido, para você coletar logo.' }
+  { id: 'hatch', key: 'bh', name: 'Chocar 10x', secs: 30, cost: 3, txt: '30 segundos', desc: 'Só o choco do ovo anda 10x mais rápido.' },
+  { id: 'lay', key: 'bg', name: 'Ovos 10x', secs: 30, cost: 3, txt: '30 segundos', desc: 'A galinha bota 10x mais rápido, para você coletar logo.' }
 ];
 // a postura só avança com a galinha bem cuidada, o ninho com vaga e sem ovo no choco
 const canLay = () => s.inc === null && s.nest < nestMax() && isGood() && !(s.hs && s.hs.stage === 'weak');
