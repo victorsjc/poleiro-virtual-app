@@ -99,7 +99,7 @@ function gain(n, why, raw) {
 const freshDc = () => ({
   a: { food: 0, water: 0, love: 0, clean: 0 },
   eggs: 0, laid: 0, hatched: 0, plays: 0, visits: 0, newFriend: 0, shoo: 0, tw: 0, weed: 0, fruit: 0,
-  loveDusk: 0, cleanDusk: 0, chicksDusk: 0, dryDusk: 0, gather: 0, chicksNight: 0, quiet: 0, rainGather: 0
+  loveDusk: 0, cleanDusk: 0, chicksDusk: 0, gather: 0, chicksNight: 0, quiet: 0, rainAct: 0
 });
 
 // sp = meta ligada à fase da vida, estação ou clima (aparece com prioridade)
@@ -125,8 +125,7 @@ const GOALS = [
   { id: 'fruit', grp: 'tree', name: 'Feira do sítio', txt: 'Colha as frutas da árvore', need: 1, coins: 8, get: (d) => d.fruit, ok: (c) => c.fruit >= 1 },
 
   // metas do momento: clima, estação e fase da vida
-  { id: 'dry', grp: 'rain', sp: 1, name: 'Chuva sem espirro', txt: 'Pintinhos sem resfriado ao entardecer', need: 1, coins: 8, get: (d) => d.dryDusk, ok: (c) => c.wx === 'rain' && c.chicks >= 1 },
-  { id: 'rainGather', grp: 'rain', sp: 1, name: 'Guarda-chuva de asa', txt: 'Recolha os pintinhos durante a chuva', need: 1, coins: 6, get: (d) => d.rainGather, ok: (c) => c.wx === 'rain' && c.chicks >= 1 && !c.shaded },
+  { id: 'rainCare', grp: 'rain', sp: 1, name: 'Chuva de ouro', txt: 'Cuide da galinha durante a chuva (2 cuidados)', need: 2, coins: 8, get: (d) => d.rainAct, ok: (c) => c.rainDay },
   { id: 'heat', grp: 'water', sp: 1, name: 'Calorão', txt: 'Dê água à galinha no verão', need: 1, coins: 5, get: (d) => d.a.water, ok: (c) => c.se === 'verao' && c.water < 90 },
   { id: 'cold2', grp: 'love', sp: 1, name: 'Friozinho no coração', txt: 'Faça carinho 2 vezes no inverno', need: 2, coins: 7, get: (d) => d.a.love, ok: (c) => c.se === 'inverno' && c.love < 85 },
   { id: 'leaves2', grp: 'clean', sp: 1, name: 'Varrendo folhas', txt: 'Limpe o poleiro 2 vezes no outono', need: 2, coins: 7, get: (d) => d.a.clean, ok: (c) => c.se === 'outono' },
@@ -141,7 +140,7 @@ const GOAL_BY = Object.fromEntries(GOALS.map((g) => [g.id, g]));
 
 function goalCtx() {
   return {
-    st: stageNow().id, se: seasonNow().id, wx: s.wx,
+    st: stageNow().id, se: seasonNow().id, wx: s.wx, rainDay: s.rainAt !== null || s.rainLeft > 0,
     chicks: s.chicks.length, laid: s.laid, eggs: s.eggs, inc: s.inc !== null,
     unlocked: FRIENDS.filter((f) => s.fr[f.id].f || f.ok(s)).length,
     canBefriend: FRIENDS.some((f) => !s.fr[f.id].f && f.ok(s)),
@@ -195,7 +194,6 @@ function economyPhase(p) {
     d.loveDusk = s.stats.love >= 60 ? 1 : 0;
     d.cleanDusk = s.stats.clean >= 80 ? 1 : 0;
     d.chicksDusk = s.chicks.length;
-    d.dryDusk = (s.wx === 'rain' && s.chicks.length && !s.cs) ? 1 : 0;
   } else if (p === 'night') {
     d.gather = s.inside ? 1 : 0;
     d.chicksNight = s.chicks.length;

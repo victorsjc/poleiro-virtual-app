@@ -186,7 +186,7 @@ function farm0() {
   const s0 = seasonFromDate();
   return {
     coins: 0, earned: 0, up: {}, dn: 0, dacc: 0, s0, se: s0, ss: [s0],
-    wx: 'sun', wxNext: rollWx(SEASONS[s0].id),
+    wx: 'sun', wxd: 'sun', rainAt: null, rainLeft: 0, rainDur: 0, wxNext: rollWx(SEASONS[s0].id),
     tree: { st: 0, g: 0, w: 70, fruit: 0, h: 0 }, weeds: 10, weeded: 0,
     goals: [], gdone: {}, dc: freshDc(), gd: 0
   };
@@ -216,6 +216,7 @@ function load() {
     merged.fr = {};
     for (const id of Object.keys(defs.fr)) merged.fr[id] = Object.assign({}, defs.fr[id], (o.fr || {})[id] || {});
     merged.stats = Object.assign({}, defs.stats, o.stats || {});
+    if (merged.wx === 'rain' && !(merged.rainLeft > 0)) merged.wx = merged.wxd || 'cloud';
     if (!o.dr) { merged.neg = (o.neg || 0) * 0.15; merged.dr = 2; }   // prazos de abandono ficaram 6,7x mais curtos
     merged.tree = Object.assign({}, defs.tree, o.tree || {});
     merged.up = Object.assign({}, o.up || {});
@@ -270,6 +271,7 @@ function advance(dt) {
   else { wrapped = s.clock + dt >= DAY_LEN; s.clock = (s.clock + dt) % DAY_LEN; }
   const newPhase = phaseOf(s.clock);
   if (!out.away && newPhase !== oldPhase) onPhase(newPhase);
+  rainStep(dt, out.away);
   const wm = worldMods();
   const mult = {
     food: (hasPerk('cat') ? 0.6 : 1) * wm.food,
@@ -351,6 +353,7 @@ function updateFriends(dt, away) {
     }
 
     // volta sozinho, em hora aleatória (mais cedo quanto maior a amizade)
+    if (raining()) continue;   // ninguém sai de casa na chuva
     if (!st.w) { st.w = now + (st.f ? rnd(6, 50) : rnd(6, 20)) * 1000; continue; }
     if (now < st.w) continue;
     if (!st.f && FRIENDS.some((g) => g.id !== f.id && visiting(g.id))) continue;
@@ -401,6 +404,7 @@ function act(key) {
   if (s.stats[key] >= 90) { say('Já estou satisfeita!'); return; }
   s.stats[key] = clamp(s.stats[key] + GAIN[key]);
   s.dc.a[key]++;
+  if (raining()) s.dc.rainAct++;
   cool[key] = now + 900;
   say(SAY[key]);
   pop(`+${GAIN[key]}`);
@@ -430,6 +434,7 @@ function play(id) {
   const f = FRIENDS.find((x) => x.id === id);
   const st = s.fr[id];
   if (!here(id)) return;
+  if (raining()) { say('Está chovendo! O pessoal está abrigado no poleiro.'); return; }
   const now = Date.now();
   if (cool.play && now < cool.play) return;
   if (s.stats.love < 40) { say('Estou triste demais para brincar…'); return; }
@@ -578,7 +583,7 @@ function syncChicks() {
       t = setTimeout(() => b.classList.remove('on'), 1800);
       buzz();
     });
-    if (s.inside) { place(c, 15, 58); c.classList.add('inside'); }
+    if (s.inside || raining()) { place(c, 15, 58); c.classList.add('inside'); }
     else place(c, clamp(ui.hp.x + rnd(-8, 8), 10, 90), clamp(ui.hp.y + rnd(1, 5), 72, 93));
     ui.ents.appendChild(c);
     ui.chickEls.push(c);
@@ -593,6 +598,9 @@ function wander() {
   } else if (s.inside && phaseOf(s.clock) === 'night') {
     ui.hp = { x: 25, y: 63 }; // de guarda na porta do poleiro
     place(ui.hen, ui.hp.x, ui.hp.y);
+  } else if (raining()) {
+    ui.hp = { x: 25, y: 63 }; // na chuva, de guarda na porta do poleiro
+    place(ui.hen, ui.hp.x, ui.hp.y);
   } else if (restsInTree()) {
     ui.hp = { x: 67, y: 70 }; // dorme no galho da árvore
     place(ui.hen, ui.hp.x, ui.hp.y);
@@ -601,7 +609,7 @@ function wander() {
     ui.hp = rf ? { x: rnd(rf.x0, rf.x1), y: rnd(rf.y0, rf.y1) } : { x: rnd(38, 74), y: rnd(73, 88) };
     place(ui.hen, ui.hp.x, ui.hp.y);
   }
-  if (!s.inside) for (const c of ui.chickEls) {
+  if (!s.inside && !raining()) for (const c of ui.chickEls) {
     setTimeout(() => {
       const rf = refugeSpot();
       if (rf) place(c, rnd(rf.x0, rf.x1), rnd(rf.y0, rf.y1 + 3));
@@ -790,6 +798,7 @@ function newDay(live) {
 
 function threatTick(dt) {
   if (ev.busy) return;
+  if (raining()) return;   // com chuva os inimigos ficam em casa
   const p = phaseOf(s.clock);
   if (p === 'night' && ev.lizardIn !== null) {
     ev.lizardIn -= dt;
@@ -808,7 +817,6 @@ function threatTick(dt) {
 function gather() {
   if (!s.chicks.length || s.inside) return;
   s.inside = true;
-  if (s.wx === 'rain' && phaseOf(s.clock) === 'day') s.dc.rainGather = 1;
   say('Venham, pintinhos!');
   toast('A galinha está levando os pintinhos para o poleiro.');
   ui.hp = { x: 25, y: 63 };
@@ -827,6 +835,25 @@ function release() {
   say('Podem brincar!');
   wander();
   render(); save();
+}
+
+// chuva: a família inteira corre para dentro do poleiro (e volta quando passa)
+function rainCover(on) {
+  if (!ui.chickEls || !ui.hen || s.gone) return;
+  if (on) {
+    if (ev.busy && ui.hawk && ui.hawk.dataset.state === 'circle') fleeHawk('A chuva espantou o gavião!');
+    ui.hp = { x: 25, y: 63 };
+    place(ui.hen, ui.hp.x, ui.hp.y);
+    say('Corram para dentro!');
+    ui.chickEls.forEach((c, i) => {
+      setTimeout(() => place(c, 15 + rnd(-2, 3), 58 + rnd(0, 2)), i * 120);
+      setTimeout(() => { if (raining()) c.classList.add('inside'); }, 2600 + i * 120);
+    });
+  } else {
+    ui.chickEls.forEach((c) => { if (!s.inside) c.classList.remove('inside'); });
+    wander();
+  }
+  render();
 }
 
 function coopToggle() { if (s.inside) release(); else gather(); }
@@ -1093,6 +1120,7 @@ function render() {
     const isHere = here(f.id), isVisit = visiting(f.id);
     el.classList.toggle('here', isHere);
     el.classList.toggle('visiting', isVisit);
+    el.classList.toggle('cozy', isHere && raining());
     c.card.classList.toggle('locked', !isHere && !st.f);
     c.fill.style.width = bond(f.id) + '%';
     const night = phaseOf(s.clock) === 'night';
@@ -1100,9 +1128,10 @@ function render() {
       c.stat.textContent = isHere
         ? `Amigos! No sítio agora. ${f.perk}`
         : `Amigos! ${night ? 'Foi dormir.' : 'Está fora do sítio.'} Quanto mais você brinca, mais cedo volta. ${f.perk}`;
-      c.btn.disabled = !isHere;
+      c.btn.disabled = !isHere || raining();
+      if (isHere && raining()) c.stat.textContent = `Amigos! Abrigado no poleiro por causa da chuva. Volta a brincar quando parar.`;
     }
-    else if (isVisit) { c.stat.textContent = 'Está visitando! Brinque para ficarem amigos.'; c.btn.disabled = false; }
+    else if (isVisit) { c.stat.textContent = raining() ? 'Está abrigado no poleiro por causa da chuva.' : 'Está visitando! Brinque para ficarem amigos.'; c.btn.disabled = raining(); }
     else if (f.ok(s)) {
       c.stat.textContent = night ? 'Foi dormir. Volta de manhã.' : (st.p > 0 ? 'Foi dar uma volta. Quanto mais amizade, mais cedo volta.' : 'Deve aparecer logo…');
       c.btn.disabled = true;
@@ -1321,7 +1350,7 @@ function showIntro() {
 /* ---------- início ---------- */
 // gancho de teste: abra o jogo com ?debug no endereço
 if (/[?&]debug\b/.test(location.search)) {
-  window.__poleiro = { get TS() { return TS; }, setPace, fmtLen, fmtClock, newDay, worldMods, rollGoals, checkGoals, buyUpgrade, restartAll, gain, ev, runHawk, abandon, endNight, leaves, runLizard, awaySecs, staySecs, here, get s() { return s; } };
+  window.__poleiro = { syncChicks, wander, get TS() { return TS; }, setPace, fmtLen, fmtClock, newDay, worldMods, rollGoals, checkGoals, buyUpgrade, restartAll, gain, ev, runHawk, abandon, endNight, leaves, runLizard, awaySecs, staySecs, here, get s() { return s; } };
 }
 
 s = load();

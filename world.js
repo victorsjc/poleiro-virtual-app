@@ -14,6 +14,12 @@ const SEASONS = [
   { id: 'inverno', name: 'Inverno', msg: 'Chegou o inverno! Friozinho: mais carinho, menos ovos e plantas dormindo.' }
 ];
 const WX_NAME = { sun: 'Sol', cloud: 'Nublado', rain: 'Chuva' };
+// duração de cada chuva, em segundos de jogo (1 dia = 360 s): no ritmo Dia real, 1 s = 4 min
+// verão e inverno: alguns minutos (16 a 36 min); primavera: até 1 h 12; outono: algumas horas (2 a 4 h)
+const RAIN_DUR = { verao: [4, 9], inverno: [4, 9], primavera: [8, 18], outono: [30, 60] };
+// cada pintinho come e bebe esta fração do que a galinha consome
+const CHICK_APPETITE = 0.25;
+const raining = () => s.wx === 'rain';
 // chance de [sol, nublado, chuva] em cada estação
 const WX_ODDS = { primavera: [0.5, 0.2, 0.3], verao: [0.6, 0.1, 0.3], outono: [0.35, 0.25, 0.4], inverno: [0.45, 0.25, 0.3] };
 
@@ -67,8 +73,12 @@ function worldMods() {
   else if (se === 'verao') { m.water *= 1.2; m.weeds *= 1.1; if (s.wx === 'sun' && !shaded()) m.water *= 1.25; }
   else if (se === 'outono') { m.clean *= 1.25; m.grow *= 0.7; m.weeds *= 0.8; }
   else { m.grow *= 0.25; m.weeds *= 0.4; if (!U('palha')) { m.love *= 1.2; m.food *= 1.2; m.lay *= 1.15; } }
-  if (s.wx === 'rain') { if (!U('calha')) m.clean *= 1.35; m.weeds *= 1.6; m.hawk *= 0.5; }
+  if (s.wx === 'rain') { if (!U('calha')) m.clean *= 1.35; m.weeds *= 1.6; }
   else if (s.wx === 'cloud') m.grow *= 0.9;
+  // o sustento é dividido: quanto mais pintinhos, mais rápido acabam a comida e a água
+  const appetite = 1 + CHICK_APPETITE * s.chicks.length;
+  m.food *= appetite;
+  m.water *= appetite;
   // a idade passa devagar: bota mais devagar, pede mais carinho
   m.lay *= 1 + 0.4 * f;
   m.love *= 1 + 0.3 * f;
@@ -101,7 +111,7 @@ function lizardFail() {
 // onde a família se abriga (chuva ou sol forte) e onde a galinha descansa
 function refugeSpot() {
   if (nightNow()) return null;
-  const bad = s.wx === 'rain' || (s.wx === 'sun' && seasonNow().id === 'verao');
+  const bad = s.wx === 'sun' && seasonNow().id === 'verao';   // na chuva todos vão para dentro do poleiro
   if (!bad) return null;
   if (s.tree.st >= 2) return { x0: 58, x1: 74, y0: 76, y1: 84 };
   if (U('toldo')) return { x0: 42, x1: 62, y0: 77, y1: 83 };
@@ -109,28 +119,46 @@ function refugeSpot() {
 }
 const restsInTree = () => nightNow() && s.tree.st >= 3 && !s.inside && !s.chicks.length && s.inc === null;
 
+/* ---------- chuva em episódios ---------- */
+function rainStep(dt, away) {
+  if (s.rainLeft > 0) {
+    s.rainLeft -= dt;
+    if (s.rainLeft <= 0 || away) endRain(away);
+  } else if (s.rainAt !== null) {
+    if (away) s.rainAt = null;                 // a chuva passou enquanto você estava fora
+    else if (s.clock >= s.rainAt) startRain();
+  }
+}
+function startRain() {
+  s.rainAt = null;
+  s.rainLeft = s.rainDur || 6;
+  s.wx = 'rain';
+  if (typeof rainCover === 'function') rainCover(true);
+  toast(s.chicks.length ? 'Começou a chover! A galinha levou os pintinhos para dentro do poleiro.' : 'Começou a chover! Todo mundo se abrigou no poleiro.', 4000);
+}
+function endRain(quiet) {
+  s.rainLeft = 0;
+  s.wx = s.wxd || 'cloud';
+  if (typeof rainCover === 'function') rainCover(false);
+  if (!quiet) toast('A chuva passou! O terreiro está lavado e todos voltaram para fora.', 3500);
+}
+
 /* ---------- passagem do tempo ---------- */
 function worldTick(dt, away, wm) {
   const d = dt * (away ? AWAY_TIME : 1);
   const T = s.tree;
   if (T.st > 0) {
     T.w = clamp(T.w - d * 100 / (DAY_LEN * 1.2) * (seasonNow().id === 'verao' ? 1.3 : 1));
-    if (s.wx === 'rain') T.w = clamp(T.w + d * 100 / 60);
+    if (s.wx === 'rain') T.w = clamp(T.w + d * 100 / 20);
     if (T.w > 0) T.g += d / DAY_LEN * wm.grow;
     const prev = T.st;
     while (T.st < 4 && T.g >= TREE_AT[T.st + 1]) T.st++;
     if (T.st !== prev && !away) toast(`A planta virou: ${TREE_NAME[T.st]}!`, 3500);
-    if (T.st !== prev && T.st === 2) toast('Já dá sombra! Os pintinhos agora têm onde se abrigar da chuva e do sol.', 4500);
+    if (T.st !== prev && T.st === 2) toast('Já dá sombra! Os pintinhos agora têm onde se abrigar do sol forte.', 4500);
     if (T.st !== prev && T.st === 3) toast('Agora ela é uma árvore: protege dos gaviões e é um bom lugar de descansar à noite.', 4500);
   }
   s.weeds = clamp(s.weeds + d * 100 / (DAY_LEN * 3) * wm.weeds);
-  if (s.wx === 'rain' && U('calha')) s.stats.water = clamp(s.stats.water + d * 0.25);
-
-  // pintinhos na chuva, sem abrigo, se resfriam
-  if (!away && s.wx === 'rain' && s.chicks.length && !s.inside && !s.cs && !shaded() && Math.random() < dt * 0.004) {
-    s.cs = true;
-    toast('Os pintinhos se molharam na chuva e estão resfriados! Dê folhas medicinais e abrigue-os.', 4500);
-  }
+  if (s.wx === 'rain' && U('calha')) s.stats.water = clamp(s.stats.water + d * 2.5);
 }
 
 // um novo dia no sítio
@@ -146,10 +174,18 @@ function worldNewDay(live) {
     s.stg = gi;
     if (gi > 0 && live) toast(`${s.name} ${STAGES[gi].msg}`, 5000);
   }
-  // clima do dia e previsão de amanhã
-  s.wx = s.wxNext || rollWx(SEASONS[si].id);
+  // clima do dia: sol ou nublado; a chuva vem em um episódio curto, em hora sorteada
+  const w = s.wxNext || rollWx(SEASONS[si].id);
+  s.wxd = w === 'sun' ? 'sun' : 'cloud';
+  s.rainAt = null;
+  if (w === 'rain') {
+    const c = Math.min(s.clock, 340);
+    s.rainAt = rnd(c + 5, 355);
+    const r = RAIN_DUR[SEASONS[si].id];
+    s.rainDur = rnd(r[0], r[1]);
+  }
+  if (!s.rainLeft) s.wx = s.wxd;
   s.wxNext = rollWx(SEASONS[seasonIdx(s.dn + 1)].id);
-  if (live && s.wx === 'rain') toast(s.chicks.length ? 'Hoje vai chover! Abrigue os pintinhos.' : 'Hoje vai chover!', 3500);
 
   const T = s.tree;
   if (T.st === 0 && s.dn >= 2) {
@@ -314,6 +350,11 @@ function renderWorld() {
     $('#decoTree').innerHTML = treeSvg();
     $('#decoFront').innerHTML = u.front;
   }
+
+  // consumo: os pintinhos dividem a comida e a água
+  const nc = s.chicks.length, ap = $('#appetite');
+  ap.hidden = nc === 0;
+  if (nc) ap.textContent = `Consumo de comida e água ×${(1 + CHICK_APPETITE * nc).toFixed(2).replace('.', ',')}: ${nc} ${nc === 1 ? 'pintinho divide' : 'pintinhos dividem'} o prato e o bebedouro com ${s.name}.`;
 
   // idade
   const stg = stageNow();

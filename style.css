@@ -251,3 +251,7 @@ button.pill{cursor:pointer}
 .pace .pfacts{font-size:12px}
 .pace[aria-pressed=true]{border-color:var(--green);background:#EAF3E4}
 .field .pacebox{margin-top:6px}
+
+/* chuva: bichos abrigados no poleiro */
+.friend.here.cozy{opacity:0;pointer-events:none}
+#appetite{margin-top:8px}

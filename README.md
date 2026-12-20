@@ -22,7 +22,7 @@ O progresso fica salvo no navegador (`localStorage`).
    - **Os bichos vão e vêm:** ficam um tempo no sítio, somem e voltam em hora aleatória. Quem tem pouca amizade demora mais para voltar. Brincar com um bicho (também depois de virarem amigos) faz ele ficar mais tempo e voltar mais cedo. Se você ignora um amigo, o vínculo esfria aos poucos.
    - **À noite** todos vão dormir e só o Seu Galdino, se já for amigo, fica no poleiro. De manhã eles voltam aos poucos.
 6. **Abandono:** se comida ou água ficarem abaixo de 20% por tempo demais (3/4 do tempo que a água dura: 18 h no Dia real), os pintinhos fogem do poleiro, a galinha vai atrás deles e você precisa adotar outra galinha. Um aviso mostra a contagem regressiva e, ao alimentar a galinha, a contagem zera. O tempo com o jogo fechado também conta. O sítio, os amigos e as conquistas ficam.
-7. **Tempos:** do cheio ao vazio, em fração do dia do sítio: o poleiro leva 1/4 de dia para sujar, o carinho 1/2 dia, a água 1 dia e a comida 3 dias. No Dia real são 6 h, 12 h, 24 h e 72 h; no Desmotivado 3 h, 6 h, 12 h e 36 h; no Motivado 1 h, 2 h, 4 h e 12 h; no Acelerado 15 min, 30 min, 1 h e 3 h. Amigos e melhorias alongam esses tempos.
+7. **Tempos:** (valem para a galinha sozinha; cada pintinho consome mais 25% de comida e água, então com 4 pintinhos a comida e a água acabam 2x mais rápido) do cheio ao vazio, em fração do dia do sítio: o poleiro leva 1/4 de dia para sujar, o carinho 1/2 dia, a água 1 dia e a comida 3 dias. No Dia real são 6 h, 12 h, 24 h e 72 h; no Desmotivado 3 h, 6 h, 12 h e 36 h; no Motivado 1 h, 2 h, 4 h e 12 h; no Acelerado 15 min, 30 min, 1 h e 3 h. Amigos e melhorias alongam esses tempos.
 8. **Doenças:** ao amanhecer, poleiro abaixo de 70% conta como noite suja.
    - Noite suja: os pintinhos podem adoecer.
    - 2 noites sujas seguidas, com o poleiro em 50% ou menos: um pintinho pode morrer. A cada noite suja a mais, o risco se repete.
@@ -63,9 +63,13 @@ Obs.: nesta seção, "dia do sítio" = a duração do ritmo escolhido.
     - Verão: mais sede; sem sombra, ainda mais.
     - Outono: folhas caindo, o poleiro suja mais rápido, a árvore dá frutas.
     - Inverno: friozinho (mais carinho e comida, menos ovos), plantas quase paradas. A "Palha quentinha" resolve.
-14. **Clima:** cada dia tem sol, nublado ou chuva. Chuva suja o poleiro, faz o mato crescer, afasta o gavião e resfria os pintinhos que estiverem sem abrigo. Recolha-os ou dê abrigo (árvore ou toldo).
+14. **Clima:** cada dia é de sol ou nublado, e a **chuva vem em episódios curtos**, em hora sorteada (nunca o dia inteiro). Duração, em proporção ao dia do sítio: verão e inverno, alguns minutos (no Dia real, de 16 a 36 min); primavera, até cerca de 1 h; outono, algumas horas (de 2 a 4 h no Dia real). Quando começa a chover:
+    - a galinha, os pintinhos e os amigos correm para dentro do poleiro e só saem quando passa;
+    - gavião e lagarto não aparecem (o relógio deles pausa);
+    - ninguém brinca com os amigos até a chuva parar;
+    - a árvore é regada, o mato cresce e o poleiro suja mais rápido (a calha de chuva anula isso e ainda enche a água).
 15. **Plantas:** a partir do 3º dia nasce uma plantinha. Regue (e capine o mato ao redor) para ela virar broto, muda, árvore jovem e árvore frondosa.
-    - Muda: dá sombra e abriga da chuva.
+    - Muda: dá sombra no verão.
     - Árvore jovem: atrapalha o gavião, dá frutas e é lugar para descansar à noite.
     - Árvore frondosa: protege ainda mais.
     - Mato alto suja o poleiro e atrapalha os ovos.
@@ -106,7 +110,7 @@ Depois de publicado (HTTPS), abra o link no navegador e use "Adicionar à tela i
 
 - `economy.js`: `PRICE_SCALE` (preços da loja), `UPGRADES` (melhorias), `GOALS` (metas do dia).
 - `game.js`: `PACES` (ritmos do dia e quanto dura cada um).
-- `world.js`: `SEASON_DAYS`, `AWAY_TIME`, estágios da galinha e da árvore, chance de clima por estação.
+- `world.js`: `RAIN_DUR` (duração das chuvas), `CHICK_APPETITE` (quanto cada pintinho consome), `SEASON_DAYS`, `AWAY_TIME`, estágios da galinha e da árvore, chance de clima por estação.
 
 `game.js`:
 
